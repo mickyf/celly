@@ -83,6 +83,7 @@ function WineDetail() {
   const search = Route.useSearch()
   const navigate = useNavigate()
   const [user, setUser] = useState<User | null>(null)
+  const [currentYear] = useState(() => new Date().getFullYear())
   const [authLoading, setAuthLoading] = useState(true)
   const { data: wine, isLoading: wineLoading } = useWine(id)
   const { data: signedPhotoUrl } = useWinePhotoUrl(wine?.photo_url)
@@ -282,7 +283,6 @@ function WineDetail() {
     )
   }
 
-  const currentYear = new Date().getFullYear()
   const isReadyToDrink =
     wine.drink_window_start &&
     wine.drink_window_end &&

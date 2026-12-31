@@ -29,6 +29,20 @@ describe('RouteError', () => {
     })
   })
 
+  it('captures and renders thrown values that are not Errors', () => {
+    captureMock.mockClear()
+    vi.stubEnv('MODE', 'development')
+    try {
+      renderWithProviders(<RouteError error="plain string" />)
+      expect(captureMock).toHaveBeenCalledWith('plain string', {
+        tags: { source: 'route-error-boundary' },
+      })
+      expect(screen.getByText('plain string')).toBeInTheDocument()
+    } finally {
+      vi.unstubAllEnvs()
+    }
+  })
+
   it('renders the retry button only when reset is provided', async () => {
     const user = userEvent.setup()
     const reset = vi.fn()

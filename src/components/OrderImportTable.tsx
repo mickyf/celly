@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import {
   Table,
   TextInput,
@@ -179,7 +179,7 @@ export function OrderImportTable({
 
   const wineTypeOptions = useMemo(() => getWineTypeOptions(t), [t])
 
-  const currentYear = new Date().getFullYear()
+  const [currentYear] = useState(() => new Date().getFullYear())
 
   return (
     <Table.ScrollContainer minWidth={900}>

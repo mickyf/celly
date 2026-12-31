@@ -6,7 +6,8 @@ import { useTranslation } from 'react-i18next'
 import { Link } from '@tanstack/react-router'
 
 interface RouteErrorProps {
-  error: Error
+  /** Anything can be thrown, so this is not necessarily an `Error`. */
+  error: unknown
   reset?: () => void
 }
 
@@ -29,7 +30,7 @@ export function RouteError({ error, reset }: RouteErrorProps) {
           </Text>
           {isDev && (
             <Code block w="100%">
-              {error.message}
+              {error instanceof Error ? error.message : String(error)}
             </Code>
           )}
           <Stack gap="xs" w="100%" maw={320}>

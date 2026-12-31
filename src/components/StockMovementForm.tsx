@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useForm } from '@mantine/form'
 import { Textarea, Button, Stack, Group, NumberInput, SegmentedControl } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
@@ -29,12 +30,13 @@ export function StockMovementForm({
   isLoading,
 }: StockMovementFormProps) {
   const { t } = useTranslation(['wines', 'common'])
+  const [now] = useState(() => new Date())
   const form = useForm<StockMovementFormValues>({
     initialValues: {
       movement_type: movement?.movement_type || 'in',
       quantity: movement?.quantity || 1,
       notes: movement?.notes || '',
-      movement_date: movement?.movement_date ? movement.movement_date : new Date().toISOString(),
+      movement_date: movement?.movement_date ? movement.movement_date : now.toISOString(),
     },
     validate: {
       quantity: (value) =>
@@ -64,7 +66,7 @@ export function StockMovementForm({
         <DatePickerInput
           label={t('wines:stockMovement.form.date')}
           placeholder={t('wines:stockMovement.form.datePlaceholder')}
-          maxDate={new Date()}
+          maxDate={now}
           {...form.getInputProps('movement_date')}
         />
 

@@ -69,6 +69,7 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
   const { data: signedExistingPhotoUrl } = useWinePhotoUrl(wine?.photo_url)
   const displayPhotoUrl =
     photoPreview ?? (photoCleared ? null : signedExistingPhotoUrl ?? null)
+  const [currentYear] = useState(() => new Date().getFullYear())
   const [cameraOpened, setCameraOpened] = useState(false)
   const [wineryModalOpened, setWineryModalOpened] = useState(false)
   const [newWineryName, setNewWineryName] = useState('')
@@ -383,7 +384,7 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
                   label={t('wines:form.labels.vintage')}
                   placeholder={t('wines:form.placeholders.vintage')}
                   min={1900}
-                  max={new Date().getFullYear() + 10}
+                  max={currentYear + 10}
                   {...form.getInputProps('vintage')}
                 />
 

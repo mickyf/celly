@@ -66,6 +66,7 @@ function FoodPairing() {
   const [history, setHistory] = useState<PairingHistoryEntry[]>(() => loadPairingHistory())
   const [activeEntry, setActiveEntry] = useState<PairingHistoryEntry | null>(null)
   const [resultsFromCache, setResultsFromCache] = useState(false)
+  const [currentYear] = useState(() => new Date().getFullYear())
 
   const { data: wines, isLoading: winesLoading } = useWines()
   const pairingMutation = useFoodPairing()
@@ -75,7 +76,6 @@ function FoodPairing() {
   const pairableWines = useMemo(() => {
     if (!wines) return []
     const available = wines.filter((w) => (w.quantity ?? 0) > 0)
-    const currentYear = new Date().getFullYear()
     const inWindow = available.filter(
       (w) =>
         !w.drink_window_start ||
@@ -83,7 +83,7 @@ function FoodPairing() {
         (currentYear >= w.drink_window_start && currentYear <= w.drink_window_end),
     )
     return inWindow.length > 0 ? inWindow : available
-  }, [wines])
+  }, [wines, currentYear])
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {

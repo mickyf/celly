@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useForm } from '@mantine/form'
 import { Textarea, Button, Stack, Rating, Group } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
@@ -27,11 +28,12 @@ export function TastingNoteForm({
   isLoading,
 }: TastingNoteFormProps) {
   const { t } = useTranslation(['wines', 'common'])
+  const [now] = useState(() => new Date())
   const form = useForm<TastingNoteFormValues>({
     initialValues: {
       rating: note?.rating || 3,
       notes: note?.notes || '',
-      tasted_at: note?.tasted_at ? note.tasted_at : new Date().toISOString(),
+      tasted_at: note?.tasted_at ? note.tasted_at : now.toISOString(),
     },
     validate: {
       rating: (value) =>
@@ -59,7 +61,7 @@ export function TastingNoteForm({
         <DatePickerInput
           label={t('wines:tastingNote.form.date')}
           placeholder={t('wines:tastingNote.form.datePlaceholder')}
-          maxDate={new Date()}
+          maxDate={now}
           {...form.getInputProps('tasted_at')}
         />
 

@@ -47,6 +47,10 @@ cd mcp-server && npm install && npm run build  # Build MCP server
 cd mcp-server && npm run dev                   # Watch mode for development
 ```
 
+## Dependency cooldown
+
+`.npmrc` and `mcp-server/.npmrc` set `min-release-age=3`: npm only resolves versions published at least 3 days ago, as protection against compromised releases. npm reads the project `.npmrc` per package root, so keep both files in sync. If the cooldown blocks an urgent security fix, exempt that one package with `min-release-age-exclude[]=<package>` and remove the line again afterwards.
+
 ## Git hooks
 
 A Husky pre-push hook (`.husky/pre-push`) runs the full gate before every push:
