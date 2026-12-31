@@ -25,6 +25,13 @@ export function PairingRating({ rating, onRate, isLoading = false }: PairingRati
     }
   }
 
+  // Once rated, only the chosen answer stands out.
+  const look = (fits: boolean) => {
+    const color = fits ? 'green' : 'red'
+    if (!rating) return { variant: 'light', color }
+    return rating.fits === fits ? { variant: 'filled', color } : { variant: 'subtle', color: 'gray' }
+  }
+
   return (
     <Stack gap="xs">
       <Group gap="xs">
@@ -33,8 +40,7 @@ export function PairingRating({ rating, onRate, isLoading = false }: PairingRati
         </Text>
         <Button
           size="compact-sm"
-          color="green"
-          variant={rating?.fits === true ? 'filled' : 'light'}
+          {...look(true)}
           aria-pressed={rating?.fits === true}
           leftSection={<IconThumbUp size={16} />}
           disabled={isLoading}
@@ -44,8 +50,7 @@ export function PairingRating({ rating, onRate, isLoading = false }: PairingRati
         </Button>
         <Button
           size="compact-sm"
-          color="red"
-          variant={rating?.fits === false ? 'filled' : 'light'}
+          {...look(false)}
           aria-pressed={rating?.fits === false}
           leftSection={<IconThumbDown size={16} />}
           disabled={isLoading}

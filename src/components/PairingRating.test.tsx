@@ -28,3 +28,13 @@ it('saves a remark and takes the rating back on a second tap', async () => {
   await user.click(screen.getByRole('button', { name: 'No' }))
   expect(onRate).toHaveBeenLastCalledWith(null)
 })
+
+it('lets only the chosen answer stand out', () => {
+  const looks = () =>
+    ['Yes', 'No'].map((name) => screen.getByRole('button', { name }).getAttribute('data-variant'))
+  const { unmount } = renderWithProviders(<PairingRating rating={undefined} onRate={vi.fn()} />)
+  expect(looks()).toEqual(['light', 'light'])
+  unmount()
+  renderWithProviders(<PairingRating rating={{ fits: true, note: '', ratedAt: 'x' }} onRate={vi.fn()} />)
+  expect(looks()).toEqual(['filled', 'subtle'])
+})
