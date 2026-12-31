@@ -11,7 +11,7 @@
     "claude": {
         "title": "Claude AI API",
         "description": "To use AI features like wine enrichment and food pairing recommendations, you can provide your own Claude API key.",
-        "fallbackInfo": "If you don't provide a key, the application will attempt to use the server-wide default key if configured.",
+        "keyRequired": "AI features only work with your own key. Without one, you can still use the rest of the app.",
         "label": "Claude API Key",
         "getApiKey": "Get an API key from Anthropic"
     },

@@ -70,7 +70,7 @@ The app is currently hosted under: https://celly.pages.dev/
    VITE_SUPABASE_ANON_KEY=<your-anon-key>
    ```
 
-   The Claude API key lives **server-side** as a Supabase secret (set via the dashboard or `npx supabase secrets set CLAUDE_API_KEY=…`); it is never exposed to the browser. All Claude calls are proxied through the `claude-proxy` Edge Function.
+   Every user enters their own Claude API key in the app settings. All Claude calls go through the `claude-proxy` Edge Function, which reads that key; there is no shared key.
 
 5. **Start the development server**
    ```bash
@@ -103,7 +103,6 @@ npx supabase db push --remote        # Apply pending migrations to the linked cl
 
 # Edge Functions
 npx supabase functions deploy <name> --no-verify-jwt
-npx supabase secrets set CLAUDE_API_KEY=<key>
 ```
 
 ## Project Structure
@@ -179,7 +178,7 @@ A Husky `pre-push` hook runs `tsc -b && npm test` as a safety net before anythin
 ## Known Limitations
 
 - Single user only (no sharing/collaboration features)
-- AI features require the `claude-proxy` Edge Function and a configured `CLAUDE_API_KEY` (or a per-user key in Settings)
+- AI features require the `claude-proxy` Edge Function and the user's own Claude API key in the settings
 
 ## License
 

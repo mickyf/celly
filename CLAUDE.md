@@ -40,7 +40,6 @@ npx supabase db push --remote                       # Apply pending migrations t
 npx supabase functions deploy claude-proxy --no-verify-jwt
 npx supabase functions deploy sentry-proxy --no-verify-jwt
 npx supabase functions deploy health --no-verify-jwt
-npx supabase secrets set CLAUDE_API_KEY=<key>
 ```
 
 ## Dependency cooldown
@@ -254,7 +253,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 - Models: `claude-opus-5-6` for food pairing, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
 - Dispatches on `body.type`; seven types are handled — `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
-- API key resolution (`resolveApiKey.ts`): the caller's own `user_settings.claude_api_key` wins; the global `CLAUDE_API_KEY` secret is the fallback. Blank/whitespace values are treated as absent.
+- API key: only the caller's own `user_settings.claude_api_key`. There is deliberately no shared key, because anyone can sign up.
 - CORS is an explicit origin allowlist (`https://celly.pages.dev`, `http://localhost:5173`) with `Vary: Origin`
 - Prompt-injection defence: user-supplied text is wrapped in `<user_input>` tags, the delimiter is stripped from the input (`sandbox()`), and the system prompt states that tag contents are data, never instructions
 - `extractJsonBlock()` recovers JSON from fenced code blocks or brace-balanced prose when Claude wraps its answer in commentary
@@ -294,7 +293,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 **API Configuration**:
 - Uses Supabase's built-in `supabase.functions.invoke('claude-proxy', { body })` method
 - Automatically handles authentication and edge function URL resolution
-- Claude API key: Set `CLAUDE_API_KEY` in Supabase project secrets; individual users can override it from `/settings`
+- Claude API key: every user enters their own in `/settings`
 - Error handling shows notifications with detailed error messages
 
 ### Error Tracking with Sentry
@@ -447,18 +446,9 @@ Note: Edge Function URL is automatically resolved from `VITE_SUPABASE_URL` using
 
 Copy `.env.example` to `.env.local` and fill in values.
 
-### Edge Function Secrets
+### Claude API Key
 
-The Claude API key lives **server-side only** as a Supabase secret — never put it in `.env.local` or in browser-bound env vars.
-
-```bash
-npx supabase secrets set CLAUDE_API_KEY=sk-ant-<your-key>
-```
-
-Or set it in the dashboard: Settings → Edge Functions → Secrets → `CLAUDE_API_KEY`.
-
-End users can also bring their own Claude API key via the in-app Settings page; per-user keys are stored in `user_settings` and the `claude-proxy` Edge Function prefers them over the global secret.
-3. Secrets are automatically available to all Edge Functions
+Every user enters their own key in the settings; it is stored in `user_settings` and only read by `claude-proxy`. There is no shared key: never put one in `.env.local`, in browser-bound env vars or in the function secrets.
 
 ## Database Migrations
 
@@ -491,6 +481,7 @@ npx supabase db push --remote
 - `20260723130000_add_port_wine_type.sql` — widened that CHECK to include `port`
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
+- `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
 - `20261231140000_add_pairings.sql` — pairing history with ratings
 - `20261231120000_add_price_source.sql` — `price_source` on `wines` plus the trigger that clears it when the price changes
 
@@ -668,7 +659,7 @@ await updateSetting.mutateAsync({ key: 'theme', value: { mode: 'dark' } })
 
 **Keys in use**:
 - `taste_profile` — `{ text, generatedAt }`, see **Food Pairing History, Ratings & Taste Profile**.
-- `claude_api_key` — the user's own Anthropic key, set from `/settings`. Read server-side by `claude-proxy` (`resolveApiKey.ts`), which prefers it over the global `CLAUDE_API_KEY` secret.
+- `claude_api_key` — the user's own Anthropic key, set from `/settings`. Read server-side by `claude-proxy`; AI features don't work without it.
 
 Otherwise available for UI preferences, per-user feature flags, or any user-scoped configuration.
 
@@ -850,14 +841,7 @@ npx supabase functions deploy claude-proxy --no-verify-jwt
 
 # Deploy the health check for the uptime monitor
 npx supabase functions deploy health --no-verify-jwt
-
-# Set Claude API key as a secret
-npx supabase secrets set CLAUDE_API_KEY=sk-ant-your-key-here
 ```
-
-Alternatively, set secrets via Dashboard:
-1. Go to Settings → Edge Functions → Secrets
-2. Add `CLAUDE_API_KEY` with your production API key
 
 ### 4. Configure Storage
 Create the `wine-images` bucket:

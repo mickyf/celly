@@ -119,9 +119,7 @@ function SettingsPage() {
                             </Text>
 
                             <Alert icon={<IconAlertCircle size={16} />} color="blue" variant="light">
-                                {t('settings:claude.fallbackInfo', {
-                                    defaultValue: 'If you don\'t provide a key, the application will attempt to use the server-wide default key if configured.'
-                                })}
+                                {t('settings:claude.keyRequired')}
                             </Alert>
 
                             <PasswordInput

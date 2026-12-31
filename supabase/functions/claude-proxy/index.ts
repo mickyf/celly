@@ -11,7 +11,6 @@ import {
   type FoodPairingRequest,
 } from "./foodPairing.ts"
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
-import { resolveClaudeApiKey } from "./resolveApiKey.ts"
 import { buildTasteProfilePrompt, parseTasteProfile, type TasteProfileRequest } from "./tasteProfile.ts"
 import { buildOfferPrompt, buildPictureQuestion, resolveOffer, type FindOfferRequest } from "./wineOffer.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
@@ -148,7 +147,7 @@ Deno.serve(async (req) => {
 
     // Forward the caller's JWT so queries run as the user. Without this the client
     // acts as `anon`, and the user_settings RLS policy (auth.uid() = user_id) hides
-    // the row — silently falling back to the global key.
+    // the row.
     const supabase = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_ANON_KEY')!,
@@ -162,7 +161,7 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ msg: 'Invalid JWT' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
     }
 
-    // Prefer the caller's per-user key from user_settings, else the global secret.
+    // Everyone uses their own key; there is deliberately no shared one.
     const { data: userSettings, error: settingsError } = await supabase
       .from('user_settings')
       .select('value')
@@ -174,10 +173,7 @@ Deno.serve(async (req) => {
       console.error('claude-proxy: failed to read per-user Claude key', settingsError)
     }
 
-    const claudeApiKey = resolveClaudeApiKey(
-      userSettings?.value as string | null | undefined,
-      Deno.env.get("CLAUDE_API_KEY"),
-    )
+    const claudeApiKey = typeof userSettings?.value === "string" ? userSettings.value.trim() : ""
 
     if (!claudeApiKey) {
       return new Response(
