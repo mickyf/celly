@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
+import { requireUserId } from '../lib/currentUser'
 import { supabase } from '../lib/supabase'
-import * as Sentry from '@sentry/react'
 
 export interface DashboardStats {
   totalBottles: number
@@ -21,58 +21,28 @@ export interface DashboardStats {
 
 export const useDashboardStats = () => {
   return useQuery({
-    queryKey: ['dashboard-stats'],
+    // Below 'wines', so every change to wines or their stock refreshes it too.
+    queryKey: ['wines', 'dashboard-stats'],
     queryFn: async () => {
-      Sentry.addBreadcrumb({
-        category: 'data.query',
-        message: 'Fetching dashboard statistics',
-        level: 'info',
-      })
-
-      const {
-        data: { user },
-      } = await supabase.auth.getUser()
-
-      if (!user) {
-        const error = new Error('Not authenticated')
-        Sentry.captureException(error, {
-          tags: {
-            errorType: 'auth',
-            operation: 'getDashboardStats',
-          },
-        })
-        throw error
-      }
+      const userId = await requireUserId()
 
       const [winesRes, stockRes] = await Promise.all([
         supabase
           .from('wines')
           .select('id, name, quantity, price, drink_window_start, drink_window_end, grapes')
-          .eq('user_id', user.id),
+          .eq('user_id', userId),
         supabase
           .from('stock_movements')
           .select('movement_date, movement_type, quantity')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .order('movement_date', { ascending: true }),
       ])
 
       const { data: wines, error: winesError } = winesRes
       const { data: stockMovements, error: stockMovementsError } = stockRes
 
-      if (winesError) {
-        Sentry.captureException(winesError, {
-          tags: { errorType: 'supabase_query', table: 'wines', operation: 'select' },
-          contexts: { supabase: { table: 'wines', operation: 'select', error_code: winesError.code, error_hint: winesError.hint } },
-        })
-        throw winesError
-      }
-      if (stockMovementsError) {
-        Sentry.captureException(stockMovementsError, {
-          tags: { errorType: 'supabase_query', table: 'stock_movements', operation: 'select' },
-          contexts: { supabase: { table: 'stock_movements', operation: 'select', error_code: stockMovementsError.code, error_hint: stockMovementsError.hint } },
-        })
-        throw stockMovementsError
-      }
+      if (winesError) throw winesError
+      if (stockMovementsError) throw stockMovementsError
 
       // Drunken wines (quantity 0) shouldn't show up in the cellar overview.
       const availableWines = (wines ?? []).filter((w) => (w.quantity ?? 0) > 0)

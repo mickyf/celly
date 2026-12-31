@@ -33,7 +33,12 @@ vi.mock('../lib/claude', () => ({
 }))
 
 import { renderHookWithProviders } from '../test/renderHookWithProviders'
-import { useEnrichWine, useBulkEnrichWines } from './useWineEnrichment'
+import {
+  useBulkEnrichWines,
+  useEnrichWine,
+  useEnrichWineFromImage,
+  useIdentifyWineByName,
+} from './useWineEnrichment'
 
 const mockClient = getSupabaseMock()
 
@@ -94,7 +99,7 @@ describe('useEnrichWine', () => {
   it('short-circuits when no field needs enrichment', async () => {
     const { result } = renderHookWithProviders(() => useEnrichWine())
     const out = await result.current.mutateAsync({ wine: fullyPopulatedWine })
-    expect(out).toEqual({ fieldsUpdated: [], wineryCreated: false, noChanges: true })
+    expect(out).toEqual({ changes: {}, wineryCreated: false, image: null })
     expect(enrichWineDataMock).not.toHaveBeenCalled()
   })
 
@@ -134,8 +139,7 @@ describe('useEnrichWine', () => {
     const { result } = renderHookWithProviders(() => useEnrichWine())
     const out = await result.current.mutateAsync({ wine: sparseWine })
 
-    expect(out.fieldsUpdated.length).toBeGreaterThan(0)
-    expect(out.noChanges).not.toBe(true)
+    expect(Object.keys(out.changes)).toContain('grapes')
     expect(wineBuilder.update).toHaveBeenCalledWith(
       expect.objectContaining({
         grapes: ['Nebbiolo'],
@@ -250,4 +254,72 @@ describe('useBulkEnrichWines', () => {
       globalThis.setTimeout = realSetTimeout
     }
   })
+})
+
+describe('identifying a wine for the add form', () => {
+  const winery = { name: 'Chateau Margaux', countryCode: 'FR' }
+  const image = { base64: 'AAAA', mediaType: 'image/png', pageUrl: 'https://shop.ch/x' }
+
+  beforeEach(() => {
+    enrichWineFromImageMock.mockReset()
+    mockClient.setTable(
+      'wineries',
+      makeQueryBuilder({
+        data: [{ id: 'wy-1', name: 'Château Margaux', country_code: 'FR' }],
+        error: null,
+      }),
+    )
+  })
+
+  it('by name: finds winery, price and picture', async () => {
+    enrichWineDataMock.mockResolvedValueOnce({
+      enrichmentData: { vintage: 2015, winery: { ...winery }, confidence: 'high' },
+      error: null,
+    })
+    findWineOfferMock.mockResolvedValueOnce({ offer: { price: 70, source: priceSource }, image })
+    const { result } = renderHookWithProviders(() => useIdentifyWineByName())
+    const data = await result.current.mutateAsync({ name: 'Margaux 2015' })
+    expect(data).toMatchObject({ offer: { price: 70 }, image, winery: { matchedExistingId: 'wy-1' } })
+    // Without a name from Claude, what the user typed is searched for.
+    expect(findWineOfferMock).toHaveBeenCalledWith(
+      expect.objectContaining({ wineName: 'Margaux 2015', vintage: 2015, wantImage: true }),
+    )
+  })
+
+  it('by photo: asks for no other picture, and searches nothing without a name', async () => {
+    const { result } = renderHookWithProviders(() => useEnrichWineFromImage())
+    const file = new File([''], 'x.jpg')
+    enrichWineFromImageMock.mockResolvedValueOnce({ enrichmentData: { confidence: 'high' }, error: null })
+    expect((await result.current.mutateAsync({ file })).offer).toBeNull()
+    expect(findWineOfferMock).not.toHaveBeenCalled()
+
+    enrichWineFromImageMock.mockResolvedValueOnce({
+      enrichmentData: { name: 'Margaux', confidence: 'high' },
+      error: null,
+    })
+    await result.current.mutateAsync({ file })
+    expect(findWineOfferMock).toHaveBeenCalledWith(expect.objectContaining({ wantImage: false }))
+  })
+})
+
+it('creates an unknown winery only once in bulk', async () => {
+  const wineries = makeQueryBuilder({ data: [], error: null })
+  mockClient.setTable('wineries', wineries)
+  enrichWineDataMock.mockImplementation(async () => {
+    // From the second read on, the table answers the insert.
+    wineries.__resolve({ data: { id: 'wy-new', name: 'Neues Gut', country_code: 'CH' }, error: null })
+    return {
+      enrichmentData: { winery: { name: 'Neues Gut', countryCode: 'CH' }, confidence: 'high' },
+      error: null,
+    }
+  })
+  vi.useFakeTimers({ shouldAdvanceTime: true, advanceTimeDelta: 500 })
+  try {
+    const { result } = renderHookWithProviders(() => useBulkEnrichWines())
+    const out = await result.current.mutateAsync({ wines: [sparseWine, { ...sparseWine, id: 'w-2' }] })
+    expect(out.successful).toBe(2)
+    expect(wineries.insert).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.useRealTimers()
+  }
 })

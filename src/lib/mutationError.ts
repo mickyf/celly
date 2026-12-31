@@ -1,6 +1,6 @@
 import { notifications } from '@mantine/notifications'
-import * as Sentry from '@sentry/react'
 import type { TFunction } from 'i18next'
+import { reportError } from './reportError'
 
 interface MutationErrorOptions {
   /** Already-translated toast title. Defaults to common:errors.toastTitle. */
@@ -9,17 +9,15 @@ interface MutationErrorOptions {
   hook?: string
 }
 
-// Belt-and-braces Sentry capture; duplicates collapse via fingerprinting.
+/** The shared `onError` of all mutations: reports the error and tells the user. */
 export function showMutationError(
   t: TFunction,
   error: Error,
   options: MutationErrorOptions = {},
 ) {
-  Sentry.captureException(error, {
-    tags: {
-      source: 'mutation-error-handler',
-      ...(options.hook ? { hook: options.hook } : {}),
-    },
+  reportError(error, {
+    source: 'mutation-error-handler',
+    ...(options.hook ? { hook: options.hook } : {}),
   })
   notifications.show({
     title: options.title ?? t('common:errors.toastTitle'),

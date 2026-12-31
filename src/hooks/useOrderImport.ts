@@ -1,7 +1,8 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import * as Sentry from '@sentry/react'
-import Fuse from 'fuse.js'
+import { requireUserId } from '../lib/currentUser'
+import { findWinery } from './useWineryMatch'
 import { supabase } from '../lib/supabase'
 import { showMutationError } from '../lib/mutationError'
 import { parseOrderDocument, type ParsedWine } from '../lib/claude'
@@ -83,20 +84,12 @@ export const useBulkImportWines = () => {
         async (span) => {
           const batchId = crypto.randomUUID()
 
-          const {
-            data: { user },
-          } = await supabase.auth.getUser()
-          if (!user) throw new Error(t('wines:import.errors.notAuthenticated'))
+          const userId = await requireUserId()
 
           const failures: ImportSummary['failures'] = []
 
-          // Phase A — match existing wineries with Fuse for any "new" winery names
+          // Phase A — match existing wineries for any "new" winery names
           // the user accepted (existingId is null but newName is set).
-          const fuse = new Fuse(existingWineries, {
-            keys: ['name'],
-            threshold: 0.3,
-            includeScore: true,
-          })
           // Map<lowercased newName, wineryId>
           const wineryByNewName = new Map<string, string>()
           // Names that didn't match and need to be inserted in Phase B.
@@ -111,9 +104,9 @@ export const useBulkImportWines = () => {
             if (!newName) continue
             const key = newName.toLowerCase()
             if (wineryByNewName.has(key) || namesToCreate.has(key)) continue
-            const matches = fuse.search(newName)
-            if (matches.length > 0) {
-              wineryByNewName.set(key, matches[0].item.id)
+            const known = findWinery(existingWineries, newName)
+            if (known) {
+              wineryByNewName.set(key, known.id)
             } else {
               namesToCreate.set(key, {
                 name: newName,
@@ -127,18 +120,13 @@ export const useBulkImportWines = () => {
             const inserts = Array.from(namesToCreate.values()).map((w) => ({
               name: w.name,
               country_code: w.country_code || null,
-              user_id: user.id,
+              user_id: userId,
             }))
             const { data: created, error: wineryErr } = await supabase
               .from('wineries')
               .insert(inserts)
               .select('id, name')
-            if (wineryErr) {
-              Sentry.captureException(wineryErr, {
-                tags: { source: 'useBulkImportWines', op: 'wineries.insert' },
-              })
-              throw wineryErr
-            }
+            if (wineryErr) throw wineryErr
             for (const w of created ?? []) {
               wineryByNewName.set(w.name.toLowerCase(), w.id)
             }
@@ -167,7 +155,7 @@ export const useBulkImportWines = () => {
               newWineIds.set(r.rowId, id)
               return {
                 id,
-                user_id: user.id,
+                user_id: userId,
                 name: r.name,
                 wine_type: r.wineType,
                 vintage: r.vintage,
@@ -209,7 +197,7 @@ export const useBulkImportWines = () => {
             const stockNote = t('wines:import.stockNote')
             const inserts: StockMovementInsert[] = [
               ...openingRows.map((r) => ({
-                user_id: user.id,
+                user_id: userId,
                 wine_id: newWineIds.get(r.rowId)!,
                 movement_type: 'in' as const,
                 quantity: r.quantity,
@@ -217,7 +205,7 @@ export const useBulkImportWines = () => {
                 import_batch_id: batchId,
               })),
               ...restockRows.map((r) => ({
-                user_id: user.id,
+                user_id: userId,
                 wine_id: r.existingWineId!,
                 movement_type: 'in' as const,
                 quantity: r.quantity,

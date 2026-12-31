@@ -78,4 +78,11 @@ describe('useAddCellar', () => {
       'Not authenticated',
     )
   })
+
+  it('tells the user when adding fails', async () => {
+    mockClient.setTable('cellars', makeQueryBuilder({ data: null, error: { message: 'offline' } }))
+    const { result } = renderHookWithProviders(() => useAddCellar())
+    await expect(result.current.mutateAsync({ name: 'X' })).rejects.toBeTruthy()
+    await waitFor(() => expect(showMock).toHaveBeenCalledWith(expect.objectContaining({ color: 'red' })))
+  })
 })

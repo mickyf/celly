@@ -287,6 +287,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 - Returning `enrichmentData: null` means "nothing usable" — the form falls back to its own translated `wineries:enrichment.noData` message rather than showing an English error from the server. Keep it that way when extending the handler.
 
 **Enrichment Hooks** (`src/hooks/useWineEnrichment.ts`):
+- Single and bulk enrichment share `useCompleteWine()`, the two ways to add a wine share `useIdentify()`; wineries are matched or created by `useWineryMatch()` (also used by the order import)
 - `useEnrichWine()` - Single wine enrichment with automatic winery creation if needed
 - `useIdentifyWineByName()` - Free-text entry point on `/wines/add`: turns a typed name into a prefilled form
 - `useEnrichWineFromImage()` - Bottle-photo entry point; sends the (resized) image as a base64 content block
@@ -359,8 +360,8 @@ type NewWinery = Omit<TablesInsert<'wineries'>, 'user_id'>
 
 // Hook adds user_id internally
 mutationFn: async (winery: NewWinery) => {
-  const { data: { user } } = await supabase.auth.getUser()
-  await supabase.from('wineries').insert({ ...winery, user_id: user.id })
+  const userId = await requireUserId()
+  await supabase.from('wineries').insert({ ...winery, user_id: userId })
 }
 ```
 
@@ -693,7 +694,9 @@ Translation keys: `common:countries.FR`, `common:countries.IT`, etc.
 
 ### Error Handling, Loading & Offline States
 
-- **Mutation errors**: `showMutationError(t, error, { title?, hook? })` (`src/lib/mutationError.ts`) is the shared `onError` for mutation hooks — it captures to Sentry with a `source: 'mutation-error-handler'` tag and shows a red 8-second toast. Use it instead of hand-rolling `notifications.show` in a new hook.
+- **Errors in hooks**: just `throw`. Reporting to Sentry happens centrally in `reportError()`: for queries in the `QueryCache` (`App.tsx`), for mutations in `showMutationError(t, error, { title?, hook? })`, the shared `onError` that also shows the red toast. Every mutation needs it, otherwise it fails silently. Don't add `captureException` or breadcrumbs in hooks; Sentry records the requests anyway.
+- **Hook helpers**: `requireUserId()` for inserts, `showSuccess(t, '<ns>:notifications.<key>')` for the green toast. A test checks that all its texts exist in both languages.
+- **Dashboard**: its query key sits below `['wines']`, so invalidating the wines refreshes it.
 - **Render errors**: `AppErrorBoundary` wraps the whole `AppShell` in `__root.tsx`; `RouteError` is the router's `defaultErrorComponent`, so routes don't set it themselves. Stack details render in development only.
 - **Loading**: prefer the shared skeletons (`WineGridSkeleton`, `DashboardStatsSkeleton`, …) over ad-hoc spinners; use `EmptyState` for the zero-results case.
 - **Offline**: `OfflineBanner` sits above the `<Outlet />` and is driven by `useOnlineStatus()`. The service worker serves Supabase reads NetworkFirst from `supabase-cache-v2` for 24 hours.

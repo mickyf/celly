@@ -111,5 +111,11 @@
       "home": "Go to Dashboard"
     },
     "toastTitle": "Something went wrong"
+  },
+  "notifications": {
+    "settingUpdated": {
+      "title": "Settings saved",
+      "message": "Your settings have been saved."
+    }
   }
 }

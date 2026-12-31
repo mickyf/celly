@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { requireUserId } from '../lib/currentUser'
 import { supabase } from '../lib/supabase'
 import { useTranslation } from 'react-i18next'
-import * as Sentry from '@sentry/react'
 import { showMutationError } from '../lib/mutationError'
 import type { Database } from '../types/database'
 
@@ -37,10 +37,7 @@ export const useWineLocations = (wineId?: string, cellarId?: string) => {
 
       const { data, error } = await query
 
-      if (error) {
-        Sentry.captureException(error)
-        throw error
-      }
+      if (error) throw error
 
       return data as SlotWithWine[]
     },
@@ -60,25 +57,18 @@ export const useCreateShelf = () => {
 
   return useMutation({
     mutationFn: async ({ cellarId, shelf, rows, columns }: CreateShelfInput) => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
+      const userId = await requireUserId()
 
       const slots: Database['public']['Tables']['wine_locations']['Insert'][] = []
       for (let row = 1; row <= rows; row++) {
         for (let column = 1; column <= columns; column++) {
-          slots.push({ cellar_id: cellarId, shelf, row, column, user_id: user.id })
+          slots.push({ cellar_id: cellarId, shelf, row, column, user_id: userId })
         }
       }
 
       const { error } = await supabase.from('wine_locations').insert(slots)
 
-      if (error) {
-        Sentry.captureException(error, {
-          tags: { errorType: 'supabase_mutation', table: 'wine_locations', operation: 'bulk_insert' },
-          contexts: { supabase: { error_code: error.code, error_hint: error.hint, error_details: error.details } },
-        })
-        throw error
-      }
+      if (error) throw error
     },
     onSuccess: (_, { cellarId }) => {
       queryClient.invalidateQueries({ queryKey: ['wine_locations'] })
@@ -100,21 +90,15 @@ export const useAddSlots = () => {
 
   return useMutation({
     mutationFn: async ({ cellarId, shelf, coords }: AddSlotsInput) => {
-      const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
+      const userId = await requireUserId()
 
       const slots: Database['public']['Tables']['wine_locations']['Insert'][] = coords.map(
-        ({ row, column }) => ({ cellar_id: cellarId, shelf, row, column, user_id: user.id })
+        ({ row, column }) => ({ cellar_id: cellarId, shelf, row, column, user_id: userId })
       )
 
       const { error } = await supabase.from('wine_locations').insert(slots)
 
-      if (error) {
-        Sentry.captureException(error, {
-          tags: { errorType: 'supabase_mutation', table: 'wine_locations', operation: 'add_slots' },
-        })
-        throw error
-      }
+      if (error) throw error
     },
     onSuccess: (_, { cellarId }) => {
       queryClient.invalidateQueries({ queryKey: ['wine_locations'] })
@@ -133,10 +117,7 @@ export const useDeleteSlots = () => {
       if (slotIds.length === 0) return
       const { error } = await supabase.from('wine_locations').delete().in('id', slotIds)
 
-      if (error) {
-        Sentry.captureException(error)
-        throw error
-      }
+      if (error) throw error
       return { cellarId }
     },
     onSuccess: (result) => {
@@ -161,10 +142,7 @@ export const useDeleteShelf = () => {
         .eq('cellar_id', cellarId)
         .eq('shelf', shelf)
 
-      if (error) {
-        Sentry.captureException(error)
-        throw error
-      }
+      if (error) throw error
     },
     onSuccess: (_, { cellarId }) => {
       queryClient.invalidateQueries({ queryKey: ['wine_locations'] })
@@ -188,10 +166,7 @@ export const usePlaceWine = () => {
         .select()
         .single()
 
-      if (error) {
-        Sentry.captureException(error)
-        throw error
-      }
+      if (error) throw error
       return data
     },
     onSuccess: (data) => {
@@ -219,10 +194,7 @@ export const useUnplaceWine = () => {
         .select()
         .single()
 
-      if (error) {
-        Sentry.captureException(error)
-        throw error
-      }
+      if (error) throw error
       return data
     },
     onSuccess: (data) => {

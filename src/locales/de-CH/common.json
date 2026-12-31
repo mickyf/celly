@@ -111,5 +111,11 @@
       "home": "Zum Dashboard"
     },
     "toastTitle": "Ein Fehler ist aufgetreten"
+  },
+  "notifications": {
+    "settingUpdated": {
+      "title": "Einstellungen gespeichert",
+      "message": "Ihre Einstellungen wurden gespeichert."
+    }
   }
 }

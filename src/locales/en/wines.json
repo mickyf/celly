@@ -34,8 +34,7 @@
     },
     "errors": {
       "parseTitle": "Could not parse document",
-      "saveTitle": "Could not save imported wines",
-      "notAuthenticated": "You must be signed in to import wines."
+      "saveTitle": "Could not save imported wines"
     },
     "review": {
       "title": "Review imported wines",
@@ -386,6 +385,10 @@
     "error": {
       "title": "Error",
       "message": "Something went wrong"
+    },
+    "cellarAdded": {
+      "title": "Cellar added",
+      "message": "The cellar has been added."
     }
   },
   "errors": {

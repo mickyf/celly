@@ -132,4 +132,22 @@ describe('useDeleteStockMovement', () => {
     await result.current.mutateAsync({ id: 'm-1', wineId: 'w-1' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['wines', 'w-1'] })
   })
+
+  it('refreshes the dashboard, whose numbers live below the wines key', async () => {
+    mockClient.setTable(
+      'stock_movements',
+      makeQueryBuilder({ data: { id: 'm-1', wine_id: 'w-1' }, error: null }),
+    )
+    const { result, queryClient } = renderHookWithProviders(() => useAddStockMovement())
+    queryClient.setQueryData(['wines', 'dashboard-stats'], {})
+    await result.current.mutateAsync({
+      wine_id: 'w-1',
+      user_id: '',
+      movement_type: 'out',
+      quantity: 1,
+    } as never)
+    await waitFor(() =>
+      expect(queryClient.getQueryState(['wines', 'dashboard-stats'])?.isInvalidated).toBe(true),
+    )
+  })
 })

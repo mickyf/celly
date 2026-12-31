@@ -34,8 +34,7 @@
     },
     "errors": {
       "parseTitle": "Dokument konnte nicht verarbeitet werden",
-      "saveTitle": "Importierte Weine konnten nicht gespeichert werden",
-      "notAuthenticated": "Sie müssen angemeldet sein, um Weine zu importieren."
+      "saveTitle": "Importierte Weine konnten nicht gespeichert werden"
     },
     "review": {
       "title": "Importierte Weine überprüfen",
@@ -386,6 +385,10 @@
     "error": {
       "title": "Fehler",
       "message": "Etwas ist schiefgelaufen"
+    },
+    "cellarAdded": {
+      "title": "Keller hinzugefügt",
+      "message": "Der Keller wurde hinzugefügt."
     }
   },
   "errors": {

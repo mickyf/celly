@@ -2,6 +2,7 @@ import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as Sentry from '@sentry/react'
 import { RouteError } from './components/RouteError'
+import { reportError } from './lib/reportError'
 import { instrumentRouter } from './lib/sentry'
 
 // Import the generated route tree
@@ -20,15 +21,11 @@ declare module '@tanstack/react-router' {
   }
 }
 
-// Safety net for unhandled query errors; toasts are surfaced per-hook.
+// Queries only throw; reporting happens here. Mutations do it in showMutationError.
 const queryClient = new QueryClient({
   queryCache: new QueryCache({
-    onError: (error, query) => {
-      Sentry.captureException(error, {
-        tags: { source: 'query-cache-onError' },
-        contexts: { query: { queryKey: JSON.stringify(query.queryKey) } },
-      })
-    },
+    onError: (error, query) =>
+      reportError(error, { source: 'query-cache-onError', query: String(query.queryKey[0]) }),
   }),
   defaultOptions: {
     queries: {
