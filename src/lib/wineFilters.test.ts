@@ -22,6 +22,7 @@ const wine = (overrides: Partial<Wine> = {}): Wine => ({
   grapes: ['Pinot Noir'],
   id: 'w-1',
   import_batch_id: null,
+  region: null,
   price_source: null,
   name: 'Test Wine',
   photo_url: null,
@@ -321,4 +322,11 @@ describe('wineNeedsEnrichment', () => {
   ])('returns true when %s', (_label, overrides) => {
     expect(wineNeedsEnrichment(wine(overrides as Partial<Wine>))).toBe(true)
   })
+})
+
+it('filters by region', () => {
+  const wines = [wine({ id: 'a', region: 'Piemont' }), wine({ id: 'b', region: 'Wallis' }), wine({ id: 'c' })]
+  const filters = { ...DEFAULT_WINE_FILTERS, regions: ['Piemont', 'Wallis'] }
+  expect(applyWineFilters(wines, [], filters).map(({ id }) => id)).toEqual(['a', 'b'])
+  expect(countActiveWineFilters(filters)).toBe(1)
 })

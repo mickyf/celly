@@ -1,5 +1,6 @@
 import { useForm } from '@mantine/form'
 import {
+  Autocomplete,
   TextInput,
   NumberInput,
   Button,
@@ -20,6 +21,8 @@ import { useEffect, useState, useMemo } from 'react'
 import { FormActions } from './FormActions'
 import { useTranslation } from 'react-i18next'
 import { useWineries, useAddWinery } from '../hooks/useWineries'
+import { useWines } from '../hooks/useWines'
+import { knownRegions, usualRegion } from '../lib/regions'
 import { useEnrichWineFromImage } from '../hooks/useWineEnrichment'
 import { useWinePhotoUrl } from '../hooks/useWinePhotoUrl'
 import { CameraCapture } from './CameraCapture'
@@ -48,6 +51,7 @@ export interface WineFormValues {
   name: string
   winery_id: string | null
   wine_type: string | null
+  region: string | null
   grapes: string[]
   vintage: number | null
   /** The opening stock; ignored when editing, where only movements change it. */
@@ -64,6 +68,8 @@ export interface WineFormValues {
 export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, onCancel, isLoading }: WineFormProps) {
   const { t } = useTranslation(['wines', 'common'])
   const { data: wineries } = useWineries()
+  const { data: wines } = useWines()
+  const regions = useMemo(() => knownRegions(wines ?? []), [wines])
   const addWinery = useAddWinery()
   const [photoFile, setPhotoFile] = useState<File | null>(initialPhoto ?? null)
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
@@ -105,6 +111,7 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
       name: wine?.name ?? prefill?.name ?? '',
       winery_id: wine?.winery_id ?? prefill?.winery_id ?? null,
       wine_type: wine?.wine_type ?? prefill?.wine_type ?? null,
+      region: wine?.region ?? prefill?.region ?? null,
       grapes: wine?.grapes ?? prefill?.grapes ?? [],
       vintage: wine?.vintage ?? prefill?.vintage ?? null,
       quantity: wine?.quantity ?? prefill?.quantity ?? 1,
@@ -116,6 +123,7 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
     },
     transformValues: (values: WineFormValues) => ({
       ...values,
+      region: values.region?.trim() || null,
       price: (typeof values.price === 'string' && values.price === '') ? null : values.price,
       // A cleared NumberInput holds '', which the database would reject.
       vintage: (typeof values.vintage === 'string' && values.vintage === '') ? null : values.vintage,
@@ -177,6 +185,7 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
           name: data.name || form.values.name,
           winery_id: data.winery?.matchedExistingId || form.values.winery_id,
           wine_type: data.wineType || form.values.wine_type,
+          region: data.region || form.values.region,
           grapes: data.grapes || form.values.grapes,
           vintage: data.vintage || form.values.vintage,
           price: form.values.price ?? data.offer?.price ?? null,
@@ -373,6 +382,12 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
                   searchable
                   clearable
                   {...form.getInputProps('winery_id')}
+                  onChange={(wineryId) => {
+                    form.setFieldValue('winery_id', wineryId)
+                    if (!form.values.region) {
+                      form.setFieldValue('region', usualRegion(wines ?? [], wineryId))
+                    }
+                  }}
                   style={{ flex: 1 }}
                 />
                 <ActionIcon
@@ -386,6 +401,16 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
                   <IconPlus size={20} />
                 </ActionIcon>
               </Group>
+
+              <Autocomplete
+                label={t('wines:form.labels.region')}
+                placeholder={t('wines:form.placeholders.region')}
+                description={t('wines:form.descriptions.region')}
+                data={regions}
+                maxLength={60}
+                {...form.getInputProps('region')}
+                value={form.values.region ?? ''}
+              />
 
               <Select
                 label={t('wines:form.labels.wineType')}

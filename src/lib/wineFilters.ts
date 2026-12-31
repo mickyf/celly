@@ -7,6 +7,7 @@ type Winery = Database['public']['Tables']['wineries']['Row']
 export const DEFAULT_WINE_FILTERS: WineFilterValues = {
   search: '',
   winery: null,
+  regions: [],
   grapes: [],
   wineTypes: [],
   bottleSizes: [],
@@ -35,6 +36,10 @@ export function applyWineFilters(
     }
 
     if (filters.winery && wine.winery_id !== filters.winery) return false
+
+    if (filters.regions.length > 0) {
+      if (!wine.region || !filters.regions.includes(wine.region)) return false
+    }
 
     if (filters.grapes.length > 0) {
       const hasMatchingGrape = filters.grapes.some((grape) => wine.grapes?.includes(grape))
@@ -91,6 +96,7 @@ export function countActiveWineFilters(filters: WineFilterValues): number {
   let count = 0
   if (filters.search) count++
   if (filters.winery) count++
+  if (filters.regions.length > 0) count++
   if (filters.grapes.length > 0) count++
   if (filters.wineTypes.length > 0) count++
   if (filters.bottleSizes.length > 0) count++

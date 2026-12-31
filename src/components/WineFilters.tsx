@@ -22,6 +22,7 @@ import { IconAdjustmentsHorizontal, IconSearch, IconX } from '@tabler/icons-reac
 import { useTranslation } from 'react-i18next'
 import { getWineTypeOptions } from '../constants/wineTypes'
 import { useWineries } from '../hooks/useWineries'
+import { knownRegions } from '../lib/regions'
 import { countActiveWineFilters, DEFAULT_WINE_FILTERS } from '../lib/wineFilters'
 import type { Database } from '../types/database'
 
@@ -30,6 +31,7 @@ type Wine = Database['public']['Tables']['wines']['Row']
 export interface WineFilterValues {
   search: string
   winery: string | null
+  regions: string[]
   grapes: string[]
   wineTypes: string[]
   bottleSizes: string[]
@@ -62,6 +64,7 @@ export function WineFilters({ wines, filters, onFiltersChange, activeFilterCount
 
   const change = (values: Partial<WineFilterValues>) => onFiltersChange({ ...filters, ...values })
 
+  const regions = knownRegions(wines)
   const grapes = distinct(wines.flatMap((wine) => wine.grapes ?? []))
   const bottleSizes = distinct(wines.map((wine) => wine.bottle_size))
   const moreLabel = t('wines:filters.more')
@@ -79,6 +82,11 @@ export function WineFilters({ wines, filters, onFiltersChange, activeFilterCount
   if (filters.winery) {
     const name = wineries?.find((winery) => winery.id === filters.winery)?.name ?? filters.winery
     addPill('winery', `${t('wines:filters.winery')}: ${name}`, { winery: null })
+  }
+  for (const region of filters.regions) {
+    addPill(`region-${region}`, region, {
+      regions: filters.regions.filter((other) => other !== region),
+    })
   }
   for (const grape of filters.grapes) {
     addPill(`grape-${grape}`, grape, { grapes: filters.grapes.filter((other) => other !== grape) })
@@ -224,6 +232,15 @@ export function WineFilters({ wines, filters, onFiltersChange, activeFilterCount
               data={(wineries ?? []).map(({ id, name }) => ({ value: id, label: name }))}
               value={filters.winery}
               onChange={(winery) => change({ winery })}
+              searchable
+              clearable
+            />
+            <MultiSelect
+              label={t('wines:form.labels.region')}
+              placeholder={filters.regions.length > 0 ? undefined : t('wines:filters.regionSelect')}
+              data={[...new Set([...regions, ...filters.regions])]}
+              value={filters.regions}
+              onChange={(value) => change({ regions: value })}
               searchable
               clearable
             />

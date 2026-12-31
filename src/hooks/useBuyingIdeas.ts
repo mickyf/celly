@@ -53,7 +53,7 @@ export const useAskBuyingIdeas = () => {
       const yearAgo = new Date()
       yearAgo.setFullYear(yearAgo.getFullYear() - 1)
       const [wines, wineries, withdrawals, tastingNotes, profile] = await Promise.all([
-        supabase.from('wines').select('id, name, vintage, wine_type, grapes, quantity, winery_id, price'),
+        supabase.from('wines').select('id, name, vintage, wine_type, grapes, quantity, winery_id, price, region'),
         supabase.from('wineries').select('id, name, country_code'),
         supabase
           .from('stock_movements')

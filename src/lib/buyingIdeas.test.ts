@@ -12,6 +12,7 @@ const wine = (id: string, quantity: number, wine_type: string | null = 'red') =>
   quantity,
   winery_id: 'y',
   price: id === 'b' ? 18.5 : null,
+  region: id === 'b' ? 'Wallis' : null,
 })
 
 describe('toBuyingData', () => {
@@ -32,7 +33,7 @@ describe('toBuyingData', () => {
   it('counts consumption, uses the latest rating and puts the most drunk wine first', () => {
     expect(summaries.map((summary) => summary.wineId)).toEqual(['b', 'c', 'a', 'd'])
     expect(summaries[0].line).toBe(
-      'Wine b 2020 (red, Merlot, Gut, CH): 1 left, 3 drunk in the last 12 months, rated 5/5, CHF 18.5',
+      'Wine b 2020 (red, Merlot, Wallis, Gut, CH): 1 left, 3 drunk in the last 12 months, rated 5/5, CHF 18.5',
     )
     expect(summaries[2].line).toContain('6 left, 0 drunk in the last 12 months, not rated')
   })

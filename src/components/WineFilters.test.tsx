@@ -40,6 +40,7 @@ const wine = (overrides: Partial<Wine> = {}): Wine =>
 const defaultFilters: WineFilterValues = {
   search: '',
   winery: null,
+  regions: [],
   grapes: [],
   wineTypes: [],
   bottleSizes: [],

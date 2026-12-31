@@ -7,6 +7,10 @@ vi.mock('../hooks/useWineries', () => ({
   useAddWinery: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
+vi.mock('../hooks/useWines', () => ({
+  useWines: () => ({ data: [{ winery_id: 'wy-1', region: 'Wallis' }] }),
+}))
+
 vi.mock('../hooks/useWineEnrichment', () => ({
   useEnrichWineFromImage: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
@@ -70,6 +74,29 @@ describe('WineForm', () => {
     })
   })
 
+  it('suggests the usual region of the winery, but never replaces one', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    const { unmount } = renderWithProviders(<WineForm onSubmit={onSubmit} prefill={{ name: 'Test' }} />)
+    const chooseWinery = async () => {
+      await user.click(screen.getByRole('combobox', { name: /winery/i }))
+      await user.click(await screen.findByText('Domain X'))
+    }
+    await chooseWinery()
+    expect(screen.getByRole('combobox', { name: /region/i })).toHaveValue('Wallis')
+    unmount()
+
+    renderWithProviders(<WineForm onSubmit={onSubmit} prefill={{ name: 'Test', region: 'Waadt' }} />)
+    await chooseWinery()
+    const region = screen.getByRole('combobox', { name: /region/i })
+    expect(region).toHaveValue('Waadt')
+    // The database refuses an empty region.
+    await user.clear(region)
+    await user.click(screen.getByRole('button', { name: /^add wine$/i }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ winery_id: 'wy-1', region: null })
+  })
+
   it('rejects half a drinking window', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()
@@ -123,6 +150,7 @@ describe('WineForm', () => {
           created_at: null,
           updated_at: null,
           import_batch_id: null,
+          region: null,
           price_source: null,
         }}
       />,
@@ -159,6 +187,7 @@ describe('WineForm', () => {
           created_at: null,
           updated_at: null,
           import_batch_id: null,
+          region: null,
           price_source: null,
         }}
         onSubmit={onSubmit}

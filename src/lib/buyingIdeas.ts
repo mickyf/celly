@@ -102,7 +102,7 @@ export function toFeedback(requests: BuyingRequest[]) {
 
 type Wine = Pick<
   Tables<'wines'>,
-  'id' | 'name' | 'vintage' | 'wine_type' | 'grapes' | 'quantity' | 'winery_id' | 'price'
+  'id' | 'name' | 'vintage' | 'wine_type' | 'grapes' | 'quantity' | 'winery_id' | 'price' | 'region'
 >
 
 interface BuyingSources {
@@ -149,7 +149,7 @@ export function toBuyingData({ wines, wineries, withdrawals, tastingNotes }: Buy
     types.set(wine.wine_type ?? 'unknown type', { left: type.left + left, drunk: type.drunk + drunk })
 
     const winery = wine.winery_id ? wineryById.get(wine.winery_id) : undefined
-    const facts = [wine.wine_type, wine.grapes.join('/'), winery?.name, winery?.country_code]
+    const facts = [wine.wine_type, wine.grapes.join('/'), wine.region, winery?.name, winery?.country_code]
       .filter(Boolean)
       .join(', ')
     summaries.push({

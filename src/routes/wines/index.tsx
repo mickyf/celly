@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Container, Title, Text, Stack, Group, SimpleGrid, Modal, Progress, Badge, CloseButton } from '@mantine/core'
-import { IconPlus, IconSparkles, IconBottle, IconFileImport } from '@tabler/icons-react'
+import { IconPlus, IconSparkles, IconBottle, IconFileImport, IconMap2 } from '@tabler/icons-react'
 import { useEffect, useState, useMemo } from 'react'
 import { useWines, useDeleteWine } from '../../hooks/useWines'
 import { useWineries } from '../../hooks/useWineries'
@@ -38,6 +38,9 @@ export const Route = createFileRoute('/wines/')({
     }
     if (typeof search.winery === 'string') {
       validated.winery = search.winery
+    }
+    if (Array.isArray(search.regions) && search.regions.length > 0) {
+      validated.regions = search.regions.filter((r): r is string => typeof r === 'string')
     }
     if (Array.isArray(search.grapes) && search.grapes.length > 0) {
       validated.grapes = search.grapes.filter((g): g is string => typeof g === 'string')
@@ -125,6 +128,7 @@ function WineList() {
 
     if (newFilters.search) searchParams.search = newFilters.search
     if (newFilters.winery) searchParams.winery = newFilters.winery
+    if (newFilters.regions.length > 0) searchParams.regions = newFilters.regions
     if (newFilters.grapes.length > 0) searchParams.grapes = newFilters.grapes
     if (newFilters.wineTypes.length > 0) searchParams.wineTypes = newFilters.wineTypes
     if (newFilters.bottleSizes.length > 0) searchParams.bottleSizes = newFilters.bottleSizes
@@ -239,6 +243,8 @@ function WineList() {
     [wines],
   )
 
+  const winesWithoutRegion = wines?.filter((wine) => !wine.region).length ?? 0
+
   return (
     <>
       <Container size="lg">
@@ -259,6 +265,14 @@ function WineList() {
                   color="grape"
                   onClick={handleBulkEnrich}
                   loading={bulkEnrich.isPending}
+                />
+              )}
+              {winesWithoutRegion > 0 && (
+                <ResponsiveButton
+                  label={t('wines:regions.button', { count: winesWithoutRegion })}
+                  icon={<IconMap2 size={20} />}
+                  variant="light"
+                  onClick={() => navigate({ to: '/wines/regions' })}
                 />
               )}
               <ResponsiveButton

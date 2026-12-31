@@ -68,6 +68,12 @@ export function WineFacts({ wine, winery, onWithdrawn, onFindOffer, isFindingOff
           </Fact>
         )}
 
+        {wine.region && (
+          <Fact label={t('wines:form.labels.region')}>
+            <Text>{wine.region}</Text>
+          </Fact>
+        )}
+
         <Fact label={t('wines:detail.sections.quantity')}>
           <QuickStock wine={wine} onWithdrawn={onWithdrawn} />
         </Fact>

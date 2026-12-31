@@ -15,6 +15,7 @@ export interface PairingWine {
   quantity: number | null
   price: number | null
   wineType: string | null
+  region: string | null
   winery: { name: string; countryCode: string | null } | null
   drinkWindowStart: number | null
   drinkWindowEnd: number | null
@@ -54,6 +55,7 @@ export function toPairingWines(
       quantity: w.quantity,
       price: w.price,
       wineType: w.wine_type,
+      region: w.region,
       winery: winery ? { name: winery.name, countryCode: winery.country_code } : null,
       drinkWindowStart: w.drink_window_start,
       drinkWindowEnd: w.drink_window_end,

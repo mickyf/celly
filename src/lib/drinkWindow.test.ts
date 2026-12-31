@@ -19,8 +19,8 @@ describe('getDrinkWindow', () => {
 })
 
 it('copies a wine for a new vintage without vintage, quantity, price and photo', () => {
-  const wine = { id: 'w', name: 'X', vintage: 2020, quantity: 3, price: 20, photo_url: 'p', drink_from_years: 3 }
+  const wine = { id: 'w', name: 'X', vintage: 2020, quantity: 3, price: 20, photo_url: 'p', drink_from_years: 3, region: 'Wallis' }
   const copy = toNewVintage(wine as Tables<'wines'>)
-  expect(copy).toMatchObject({ name: 'X', drink_from_years: 3 })
+  expect(copy).toMatchObject({ name: 'X', drink_from_years: 3, region: 'Wallis' })
   for (const key of ['id', 'vintage', 'quantity', 'price', 'photo_url']) expect(copy).not.toHaveProperty(key)
 })

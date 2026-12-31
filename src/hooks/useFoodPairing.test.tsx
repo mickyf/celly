@@ -37,6 +37,7 @@ const wine = (overrides: Partial<PairingWine> = {}): PairingWine => ({
   quantity: 2,
   price: 80,
   wineType: 'red',
+  region: null,
   winery: { name: 'Testgut', countryCode: 'IT' },
   drinkWindowStart: 2025,
   drinkWindowEnd: 2030,

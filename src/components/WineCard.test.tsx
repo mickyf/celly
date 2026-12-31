@@ -33,6 +33,7 @@ const baseWine: Wine = {
   created_at: null,
   updated_at: null,
   import_batch_id: null,
+  region: null,
   price_source: null,
 }
 

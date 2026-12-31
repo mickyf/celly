@@ -10,6 +10,7 @@ export interface PairingWine {
   quantity: number | null
   price: number | null
   wineType?: string | null
+  region?: string | null
   winery?: { name: string; countryCode: string | null } | null
   drinkWindowStart?: number | null
   drinkWindowEnd?: number | null
@@ -51,6 +52,7 @@ export function describeWine(wine: PairingWine, currentYear: number): string {
     wine.wineType && `Type: ${wine.wineType}`,
     wine.winery &&
       `Winery: ${wine.winery.name}${wine.winery.countryCode ? ` (${wine.winery.countryCode})` : ""}`,
+    wine.region && `Region: ${wine.region}`,
     wine.grapes.length > 0 && `Grapes: ${wine.grapes.join(", ")}`,
     `Drinking window: ${describeDrinkingWindow(wine, currentYear)}`,
     `Bottles: ${wine.quantity}`,

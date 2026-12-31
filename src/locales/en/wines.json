@@ -142,7 +142,8 @@
       "row": "Row",
       "column": "Column",
       "drinkFromYears": "Ready after (years)",
-      "drinkWindowYears": "Drinking window (years)"
+      "drinkWindowYears": "Drinking window (years)",
+      "region": "Region"
     },
     "placeholders": {
       "wineName": "e.g., Château Margaux",
@@ -162,7 +163,8 @@
       "row": "e.g., 3",
       "column": "e.g., 4",
       "drinkFromYears": "e.g., 3",
-      "drinkWindowYears": "e.g., 6"
+      "drinkWindowYears": "e.g., 6",
+      "region": "e.g. Piedmont, Bordeaux, Valais"
     },
     "descriptions": {
       "winery": "Associate this wine with a winery",
@@ -170,7 +172,8 @@
       "bottleSize": "Standard bottle size is 75cl",
       "drinkingWindow": "When is this wine expected to be at its best?",
       "foodPairings": "Recommended dishes and ingredients that pair well with this wine",
-      "drinkWindowNeedsVintage": "Enter the vintage to see the calendar years. Until then, only the years after the harvest are saved."
+      "drinkWindowNeedsVintage": "Enter the vintage to see the calendar years. Until then, only the years after the harvest are saved.",
+      "region": "The broad region, not the appellation. You can filter wines by it"
     },
     "buttons": {
       "removePhoto": "Remove Photo",
@@ -234,7 +237,8 @@
     },
     "more": "More Filters",
     "anyDrinkingWindow": "Any Drinking Window",
-    "clearSearch": "Clear search"
+    "clearSearch": "Clear search",
+    "regionSelect": "Select regions"
   },
   "tastingNote": {
     "form": {
@@ -388,6 +392,11 @@
     "cellarAdded": {
       "title": "Cellar added",
       "message": "The cellar has been added."
+    },
+    "regionsSaved": {
+      "title": "Regions saved",
+      "message_one": "Region added to {{count}} wine.",
+      "message_other": "Region added to {{count}} wines."
     }
   },
   "errors": {
@@ -476,5 +485,15 @@
   "rateWine": {
     "title": "How was the wine?",
     "skip": "Skip"
+  },
+  "regions": {
+    "title": "Add regions",
+    "subtitle": "Wines without a region. Check the suggestions before saving.",
+    "button": "Add regions ({{count}})",
+    "find": "Suggest regions",
+    "progress": "{{entered}} of {{total}} filled in",
+    "save": "Save ({{count}})",
+    "allDone": "All wines have a region.",
+    "noAnswer": "No regions this time. Please try again."
   }
 }

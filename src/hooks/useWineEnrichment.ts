@@ -45,6 +45,7 @@ function missingFacts(wine: Wine, found: WineEnrichmentData): Partial<Wine> {
   const facts: Partial<Wine> = {}
   if (!wine.grapes?.length && found.grapes?.length) facts.grapes = found.grapes
   if (wine.wine_type === null && found.wineType) facts.wine_type = found.wineType
+  if (!wine.region && found.region) facts.region = found.region
   if (wine.vintage === null && found.vintage) facts.vintage = found.vintage
   if ((wine.drink_from_years === null || wine.drink_window_years === null) && found.aging) {
     facts.drink_from_years = found.aging.drinkFromYears
@@ -59,6 +60,7 @@ const FIELD_LABELS: Partial<Record<keyof Wine, string>> = {
   grapes: 'wines:form.labels.grapeVarieties',
   wine_type: 'wines:form.labels.wineType',
   vintage: 'wines:form.labels.vintage',
+  region: 'wines:form.labels.region',
   drink_from_years: 'wines:form.sections.drinkingWindow',
   food_pairings: 'wines:form.labels.foodPairings',
   winery_id: 'wines:form.labels.winery',

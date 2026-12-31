@@ -188,6 +188,7 @@ File-based routes in `src/routes/`:
 - `wines/index.tsx` - Wine list with search/filter; supports `?importBatchId=…` to filter by an import batch (union of newly-created wines and wines restocked in the same batch)
 - `wines/add.tsx` - Add wine form (chooser: photo / free-text / manual)
 - `wines/import.tsx` - Bulk import from a wine merchant's order document (PDF or image) — review table with editable rows and per-row include checkbox
+- `wines/regions.tsx` - Fill in the region of wines without one
 - `wines/$id/index.tsx` - Wine detail with tasting notes and stock movements
 - `wines/$id/edit.tsx` - Edit wine form
 - `wines/$id/place.tsx` - Place a wine in cellar slots
@@ -216,7 +217,7 @@ File-based routes in `src/routes/`:
 **Reusable Components** (`src/components/`):
 - `WineForm.tsx` - Complex form with photo dropzone/camera capture, grape tags, vintage/price inputs, drinking window ranges, bottle size selection, food pairings textarea
 - `WineCard.tsx` - Display wine in grid with "Ready to Drink" badge calculation
-- `WineFilters.tsx` - Search, wine type chips and (on wide screens) the drinking window are always visible; winery, grapes, bottle size, vintage/price ranges, stock and data completeness fold out under "More Filters" and show as pills when active. Filter *logic* lives in `src/lib/wineFilters.ts`, not in the component.
+- `WineFilters.tsx` - Search, wine type chips and (on wide screens) the drinking window are always visible; winery, region, grapes, bottle size, vintage/price ranges, stock and data completeness fold out under "More Filters" and show as pills when active. Filter *logic* lives in `src/lib/wineFilters.ts`, not in the component.
 - `TastingNoteForm.tsx` - Rating widget + date picker + textarea using `@mantine/form`
 - `TastingNoteCard.tsx` - Display note with rating stars and formatted date
 - `StockMovementForm.tsx` - Form for adding stock movements (in/out) with quantity, date, and notes
@@ -260,7 +261,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
 - Models: `claude-opus-5-6` for food pairing and buying ideas, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
-- Dispatches on `body.type`; eight types are handled — `buying-ideas`, `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
+- Dispatches on `body.type`; nine types are handled — `buying-ideas`, `find-regions`, `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
 - API key: only the caller's own `user_settings.claude_api_key`. There is deliberately no shared key, because anyone can sign up.
 - CORS is an explicit origin allowlist (`https://celly.pages.dev`, `http://localhost:5173`) with `Vary: Origin`
@@ -492,6 +493,7 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20261231180000_add_wine_region.sql` — `region` on `wines`
 - `20261231170000_add_buying_ideas.sql` — buying ideas with verdicts
 - `20261231140000_add_pairings.sql` — pairing history with ratings
 - `20261231120000_add_price_source.sql` — `price_source` on `wines` plus the trigger that clears it when the price changes
@@ -546,6 +548,14 @@ Stored relative to the vintage: `drink_from_years` (years until ready) and `drin
 - "Missing" (enrichment, completeness filter) means the relative values are missing, not the derived years.
 - "Add another vintage" on the wine page opens `/wines/add?copyFrom=<id>`, prefilled through `toNewVintage()`.
 - Enrichment returns `aging: { drinkFromYears, drinkWindowYears }` (`claude-proxy/aging.ts`). A vintage is only taken over if the user typed it (`confirmedVintage()`) or it is printed on the photographed label.
+
+### Region
+
+`wines.region` is the broad region in German ("Piemont", not "Barolo"). It is on the wine, because wineries bottle wines from several regions; the country stays on the winery.
+
+- `REGION_RULES` (`claude-proxy/region.ts`) says how broad and how it is spelled; all prompts that return a region use it.
+- `knownRegions()` offers the regions in use, so the spelling stays the same. Choosing a winery in the form fills in its `usualRegion()` if there is none yet.
+- `/wines/regions` fills in wines without one: one `find-regions` request for all of them, checked by the user before saving. A missing region alone therefore doesn't count for `wineNeedsEnrichment()`, which would search the web for every wine.
 
 ### Web Search for Price and Picture
 

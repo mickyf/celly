@@ -22,6 +22,7 @@ import { Route as WineriesAddRouteImport } from './routes/wineries/add'
 import { Route as WinesIndexRouteImport } from './routes/wines/index'
 import { Route as WinesAddRouteImport } from './routes/wines/add'
 import { Route as WinesImportRouteImport } from './routes/wines/import'
+import { Route as WinesRegionsRouteImport } from './routes/wines/regions'
 import { Route as WineriesIdIndexRouteImport } from './routes/wineries/$id/index'
 import { Route as WineriesIdEditRouteImport } from './routes/wineries/$id/edit'
 import { Route as WinesIdIndexRouteImport } from './routes/wines/$id/index'
@@ -93,6 +94,11 @@ const WinesImportRoute = WinesImportRouteImport.update({
   path: '/wines/import',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WinesRegionsRoute = WinesRegionsRouteImport.update({
+  id: '/wines/regions',
+  path: '/wines/regions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const WineriesIdIndexRoute = WineriesIdIndexRouteImport.update({
   id: '/wineries/$id/',
   path: '/wineries/$id/',
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
+  '/wines/regions': typeof WinesRegionsRoute
   '/cellars/': typeof CellarsIndexRoute
   '/wineries/': typeof WineriesIndexRoute
   '/wines/': typeof WinesIndexRoute
@@ -150,6 +157,7 @@ export interface FileRoutesByTo {
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
+  '/wines/regions': typeof WinesRegionsRoute
   '/cellars': typeof CellarsIndexRoute
   '/wineries': typeof WineriesIndexRoute
   '/wines': typeof WinesIndexRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
+  '/wines/regions': typeof WinesRegionsRoute
   '/cellars/': typeof CellarsIndexRoute
   '/wineries/': typeof WineriesIndexRoute
   '/wines/': typeof WinesIndexRoute
@@ -193,6 +202,7 @@ export interface FileRouteTypes {
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
+    | '/wines/regions'
     | '/cellars/'
     | '/wineries/'
     | '/wines/'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
+    | '/wines/regions'
     | '/cellars'
     | '/wineries'
     | '/wines'
@@ -233,6 +244,7 @@ export interface FileRouteTypes {
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
+    | '/wines/regions'
     | '/cellars/'
     | '/wineries/'
     | '/wines/'
@@ -254,6 +266,7 @@ export interface RootRouteChildren {
   WineriesAddRoute: typeof WineriesAddRoute
   WinesAddRoute: typeof WinesAddRoute
   WinesImportRoute: typeof WinesImportRoute
+  WinesRegionsRoute: typeof WinesRegionsRoute
   CellarsIndexRoute: typeof CellarsIndexRoute
   WineriesIndexRoute: typeof WineriesIndexRoute
   WinesIndexRoute: typeof WinesIndexRoute
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WinesImportRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/wines/regions': {
+      id: '/wines/regions'
+      path: '/wines/regions'
+      fullPath: '/wines/regions'
+      preLoaderRoute: typeof WinesRegionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/wineries/$id/': {
       id: '/wineries/$id/'
       path: '/wineries/$id'
@@ -406,6 +426,7 @@ const rootRouteChildren: RootRouteChildren = {
   WineriesAddRoute: WineriesAddRoute,
   WinesAddRoute: WinesAddRoute,
   WinesImportRoute: WinesImportRoute,
+  WinesRegionsRoute: WinesRegionsRoute,
   CellarsIndexRoute: CellarsIndexRoute,
   WineriesIndexRoute: WineriesIndexRoute,
   WinesIndexRoute: WinesIndexRoute,

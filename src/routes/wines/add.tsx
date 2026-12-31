@@ -46,6 +46,7 @@ function enrichmentDataToFormValues(
     grapes: data.grapes,
     wine_type: data.wineType,
     vintage: data.vintage,
+    region: data.region,
     winery_id: data.winery?.matchedExistingId,
     drink_from_years: data.aging?.drinkFromYears,
     drink_window_years: data.aging?.drinkWindowYears,

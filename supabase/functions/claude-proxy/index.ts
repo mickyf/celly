@@ -12,6 +12,7 @@ import {
 } from "./foodPairing.ts"
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
 import { buildBuyingIdeasPrompt, type BuyingIdeasRequest, parseBuyingIdeas } from "./buyingIdeas.ts"
+import { buildRegionsPrompt, type FindRegionsRequest, parseRegion, parseRegions, REGION_RULES } from "./region.ts"
 import { buildTasteProfilePrompt, parseTasteProfile, type TasteProfileRequest } from "./tasteProfile.ts"
 import { buildOfferPrompt, buildPictureQuestion, resolveOffer, type FindOfferRequest } from "./wineOffer.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
@@ -134,6 +135,7 @@ type ClaudeProxyRequest =
   | FindOfferRequest
   | TasteProfileRequest
   | BuyingIdeasRequest
+  | FindRegionsRequest
 
 Deno.serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req)
@@ -236,6 +238,11 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify(result), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
+    } else if (requestBody.type === "find-regions") {
+      const result = await handleFindRegions(anthropic, requestBody)
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      })
     } else {
       return new Response(JSON.stringify({ error: "Invalid request type" }), {
         status: 400,
@@ -312,12 +319,14 @@ Please identify the wine and provide:
 5. Recommended drinking window relative to the vintage: after how many years this wine is ready to drink, and how many years it then stays at its best. Give these for the wine in general if the vintage is unknown; adjust them if the vintage is known and was unusual
 6. Winery name and country of origin (use ISO 3166-1 alpha-2 country code)
 7. Food pairing recommendations IN SWISS STANDARD GERMAN (Schweizer Hochdeutsch) - suggest dishes, ingredients, and cuisines that pair well with this wine based on its characteristics. Use Swiss Standard German, NOT dialect.
+8. Region: ${REGION_RULES}
 
 Return your response as a JSON object with this exact structure:
 {
   "name": "Château Margaux",
   "grapes": ["Cabernet Sauvignon", "Merlot"],
   "wineType": "red",
+  "region": "Bordeaux",
   "vintage": 2015,
   "aging": {
     "drinkFromYears": 5,
@@ -387,6 +396,11 @@ Important guidelines:
     enrichmentData.wineType = wineType
   }
 
+  const region = parseRegion(parsedResponse.region)
+  if (region) {
+    enrichmentData.region = region
+  }
+
   // Validate vintage
   const vintage = confirmedVintage(parsedResponse.vintage, wineName, existingVintage)
   if (vintage && vintage >= 1800 && vintage <= currentYear + 1) {
@@ -440,6 +454,17 @@ async function handleTasteProfile(anthropic: Anthropic, request: TasteProfileReq
   })
   const json = extractJsonBlock(answer)
   return { profile: json ? parseTasteProfile(JSON.parse(json)) : null }
+}
+
+async function handleFindRegions(anthropic: Anthropic, request: FindRegionsRequest) {
+  const answer = await askClaude(anthropic, {
+    label: "find-regions",
+    effort: "medium",
+    maxTokens: 16000,
+    content: buildRegionsPrompt(request),
+  })
+  const json = extractJsonBlock(answer)
+  return { regions: json ? parseRegions(JSON.parse(json), request) : null }
 }
 
 async function handleBuyingIdeas(anthropic: Anthropic, request: BuyingIdeasRequest) {
@@ -573,12 +598,14 @@ Please identify the wine and provide:
 5. Recommended drinking window relative to the vintage: after how many years this wine is ready to drink, and how many years it then stays at its best. Give these for the wine in general if the vintage is unknown; adjust them if the vintage is known and was unusual
 6. Winery name and country of origin (use ISO 3166-1 alpha-2 country code)
 7. Food pairing recommendations IN SWISS STANDARD GERMAN (Schweizer Hochdeutsch) - suggest dishes, ingredients, and cuisines. Use Swiss Standard German, NOT dialect.
+8. Region: ${REGION_RULES}
 
 Return your response as a JSON object with this exact structure:
 {
   "name": "Château Margaux",
   "grapes": ["Cabernet Sauvignon", "Merlot"],
   "wineType": "red",
+  "region": "Bordeaux",
   "vintage": 2015,
   "aging": {
     "drinkFromYears": 5,
@@ -639,6 +666,11 @@ Important guidelines:
   const wineType = validWineType(parsedResponse.wineType)
   if (wineType) {
     enrichmentData.wineType = wineType
+  }
+
+  const region = parseRegion(parsedResponse.region)
+  if (region) {
+    enrichmentData.region = region
   }
 
   // Validate vintage

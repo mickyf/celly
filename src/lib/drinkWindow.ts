@@ -20,6 +20,7 @@ export function toNewVintage(wine: Wine) {
     name: wine.name,
     winery_id: wine.winery_id,
     wine_type: wine.wine_type,
+    region: wine.region,
     grapes: wine.grapes,
     bottle_size: wine.bottle_size,
     drink_from_years: wine.drink_from_years,

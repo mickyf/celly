@@ -62,6 +62,7 @@ const fullyPopulatedWine = {
   created_at: null,
   updated_at: null,
   import_batch_id: null,
+  region: null,
   price_source: null,
 }
 
@@ -120,6 +121,7 @@ describe('useEnrichWine', () => {
       enrichmentData: {
         grapes: ['Nebbiolo'],
         vintage: 2019,
+        region: 'Piemont',
         aging: { drinkFromYears: 5, drinkWindowYears: 10 },
         foodPairings: 'Wild boar',
         confidence: 'high',
@@ -144,6 +146,7 @@ describe('useEnrichWine', () => {
       expect.objectContaining({
         grapes: ['Nebbiolo'],
         vintage: 2019,
+        region: 'Piemont',
         drink_from_years: 5,
         drink_window_years: 10,
         price: 70,

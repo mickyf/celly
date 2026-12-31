@@ -362,6 +362,7 @@ export type Database = {
           price: number | null
           price_source: Json | null
           quantity: number | null
+          region: string | null
           updated_at: string | null
           user_id: string
           vintage: number | null
@@ -385,6 +386,7 @@ export type Database = {
           price?: number | null
           price_source?: Json | null
           quantity?: number | null
+          region?: string | null
           updated_at?: string | null
           user_id: string
           vintage?: number | null
@@ -407,6 +409,7 @@ export type Database = {
           price?: number | null
           price_source?: Json | null
           quantity?: number | null
+          region?: string | null
           updated_at?: string | null
           user_id?: string
           vintage?: number | null

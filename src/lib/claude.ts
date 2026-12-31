@@ -36,6 +36,7 @@ export interface WineEnrichmentData {
   grapes?: string[]
   wineType?: WineType
   vintage?: number
+  region?: string
   /** Relative to the vintage, see `src/lib/drinkWindow.ts`. */
   aging?: {
     drinkFromYears: number
@@ -178,8 +179,14 @@ interface BuyingIdeasRequest {
   language: 'en' | 'de-CH'
 }
 
+interface FindRegionsRequest {
+  type: 'find-regions'
+  wines: string[]
+  known: string[]
+}
+
 async function callClaudeProxy<T>(
-  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest | TasteProfileRequest | BuyingIdeasRequest
+  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest | TasteProfileRequest | BuyingIdeasRequest | FindRegionsRequest
 ): Promise<T> {
   // Use Supabase's built-in functions.invoke() method
   // This automatically includes the auth token from the current session
@@ -562,6 +569,22 @@ export async function getBuyingIdeas(
         ...request,
       })
       return ideas
+    },
+  )
+}
+
+/** One region (or null) per wine, in the same order. Null if the answer was unusable. */
+export async function findRegions(
+  request: Omit<FindRegionsRequest, 'type'>,
+): Promise<(string | null)[] | null> {
+  return Sentry.startSpan(
+    { name: 'claude.findRegions', op: 'ai.request', attributes: { 'ai.model': CLAUDE_MODEL } },
+    async () => {
+      const { regions } = await callClaudeProxy<{ regions: (string | null)[] | null }>({
+        type: 'find-regions',
+        ...request,
+      })
+      return regions
     },
   )
 }
