@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const [input, output] = process.argv.slice(2)
-const RATINGS = ['good', 'average', 'difficult']
+const RATINGS = ['excellent', 'good', 'average', 'difficult']
 const MAX_SOURCES = 3
 
 const raw = JSON.parse(readFileSync(input, 'utf8'))

@@ -500,6 +500,7 @@
     "lookUp": "Look up vintage",
     "lookUpAgain": "Look up again",
     "nothing": "No reliable information found",
+    "excellent": "Excellent vintage",
     "good": "Good vintage",
     "average": "Average vintage",
     "difficult": "Difficult vintage",
@@ -521,6 +522,8 @@
     "left_other": "{{count}} bottles without a vintage or region are missing here.",
     "showWines_one": "Show {{count}} bottle",
     "showWines_other": "Show {{count}} bottles",
-    "empty": "No wines with a region and vintage in stock yet."
+    "empty": "No wines with a region and vintage in stock yet.",
+    "noCountry": "Country unknown",
+    "mixed": "Rated differently"
   }
 }

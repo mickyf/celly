@@ -3,7 +3,7 @@ import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
 
 const MAX_VINTAGES = 20
 const MAX_NOTE_LENGTH = 300
-const RATINGS = ["good", "average", "difficult"] as const
+const RATINGS = ["excellent", "good", "average", "difficult"] as const
 
 export interface RateVintagesRequest {
   type: "rate-vintages"
@@ -52,7 +52,8 @@ How to search:
 - The source has to be about this region or a well-known part of it, not just about the country.
 
 How to rate, compared with the usual quality of the region:
-- "good": clearly above average, up to outstanding
+- "excellent": one of the really great years of the region, perhaps two or three in ten; only if a critic or vintage chart puts it at the very top
+- "good": clearly above average
 - "average": solid or mixed
 - "difficult": clearly below average, for example because of frost, hail, rain or heat
 - If there are only first reports on the harvest so far, rate it "average" at best and say in the note that it is preliminary.

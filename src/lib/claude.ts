@@ -601,7 +601,7 @@ export async function findRegions(
 export async function rateVintages(request: Omit<RateVintagesRequest, 'type'>): Promise<
   | {
       vintage: number
-      rating: 'good' | 'average' | 'difficult' | null
+      rating: 'excellent' | 'good' | 'average' | 'difficult' | null
       note: string
       source: { url: string; title: string } | null
     }[]

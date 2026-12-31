@@ -16,10 +16,15 @@ vi.mock('@tanstack/react-router', async () => {
   }
 })
 vi.mock('../hooks/useGoBack', () => ({ useGoBack: () => vi.fn() }))
-vi.mock('../hooks/useWineries', () => ({ useWineries: () => ({ data: [] }) }))
+vi.mock('../hooks/useWineries', () => ({ useWineries: () => ({ data: [{ id: 'es', country_code: 'ES' }] }) }))
 vi.mock('../hooks/useWines', () => {
   const wine = (region: string, vintage: number, quantity: number) => ({ region, vintage, quantity, wine_type: 'red' })
-  const data = [wine('Wallis', 2024, 6), wine('Rioja', 2015, 1), wine('Elgin', 2021, 1)]
+  const data = [
+    wine('Wallis', 2024, 6),
+    { ...wine('Priorat', 2022, 3), winery_id: 'es' },
+    { ...wine('Rioja', 2015, 1), winery_id: 'es' },
+    wine('Elgin', 2021, 1),
+  ]
   return { useWines: () => ({ data, isLoading: false }) }
 })
 vi.mock('../hooks/useVintageRatings', () => {
@@ -76,6 +81,8 @@ it('shows vintages without own bottles, but offers no wines for them', async () 
 it('folds away regions with a single bottle', async () => {
   const more = await screen.findByRole('button', { name: '2 more regions' })
   expect(screen.queryByText('Elgin')).not.toBeInTheDocument()
+  // The folded region still counts for its country.
+  expect(screen.getByRole('rowheader', { name: /Spain 4 bottles/ })).toBeInTheDocument()
   await userEvent.click(more)
   expect(screen.getByRole('button', { name: 'Elgin 2021, Not rated, 1 bottle' })).toBeInTheDocument()
 })

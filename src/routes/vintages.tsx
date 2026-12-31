@@ -12,7 +12,13 @@ import { VintageShareBar } from '../components/VintageShareBar'
 import { useVintageRatings } from '../hooks/useVintageRatings'
 import { useWineries } from '../hooks/useWineries'
 import { useWines } from '../hooks/useWines'
-import { countByRating, toVintageGrid, type VintageCell, type VintageRow } from '../lib/vintageGrid'
+import {
+  countByRating,
+  groupByCountry,
+  toVintageGrid,
+  type VintageCell,
+  type VintageRow,
+} from '../lib/vintageGrid'
 
 export const Route = createFileRoute('/vintages')({
   component: VintagesPage,
@@ -28,14 +34,18 @@ function VintagesPage() {
   const [selected, setSelected] = useState<{ row: VintageRow; cell: VintageCell } | null>(null)
 
   const { years, hasOlder, rows, left } = useMemo(
-    () => toVintageGrid(wines ?? [], ratings ?? []),
-    [wines, ratings],
+    () => toVintageGrid(wines ?? [], ratings ?? [], wineries),
+    [wines, ratings, wineries],
   )
   const counts = useMemo(() => countByRating(wines ?? [], ratings ?? []), [wines, ratings])
   // Regions with a single bottle would make most of the chart; but don't fold away just one.
   const main = rows.filter((row) => row.bottles > 1)
   const folded = rows.length - main.length
   const isFolded = !showAll && main.length > 0 && folded > 1
+  const countries = groupByCountry(rows).flatMap((group) => {
+    const shown = isFolded ? group.rows.filter((row) => row.bottles > 1) : group.rows
+    return shown.length > 0 ? [{ ...group, rows: shown }] : []
+  })
 
   return (
     <Page
@@ -66,7 +76,7 @@ function VintagesPage() {
               <VintageGrid
                 years={years}
                 hasOlder={hasOlder}
-                rows={isFolded ? main : rows}
+                countries={countries}
                 onSelect={(row, cell) => setSelected({ row, cell })}
               />
               {isFolded && (
@@ -99,9 +109,7 @@ function VintagesPage() {
                   region={selected.row.region}
                   vintage={vintage}
                   wineType={selected.cell.wineType}
-                  country={
-                    wineries?.find((winery) => winery.id === selected.row.wineryId)?.country_code ?? null
-                  }
+                  country={selected.row.country}
                 />
               </Stack>
             ))}

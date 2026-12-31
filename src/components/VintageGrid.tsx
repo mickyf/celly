@@ -1,13 +1,15 @@
+import { Fragment } from 'react'
 import { UnstyledButton } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { getVintageRatingLabel, VINTAGE_RATING_LOOKS } from '../constants/vintageRatings'
-import type { VintageCell, VintageRow } from '../lib/vintageGrid'
+import { getCountryByCode } from '../constants/countries'
+import type { VintageCell, VintageCountry, VintageRow } from '../lib/vintageGrid'
 import classes from './VintageGrid.module.css'
 
 interface VintageGridProps {
   years: number[]
   hasOlder: boolean
-  rows: VintageRow[]
+  countries: VintageCountry[]
   onSelect: (row: VintageRow, cell: VintageCell) => void
 }
 
@@ -17,9 +19,13 @@ function scrollToNewest(element: HTMLDivElement | null) {
 }
 
 /** A vintage chart with the own bottles in it: strong colours are own, pale ones not. */
-export function VintageGrid({ years, hasOlder, rows, onSelect }: VintageGridProps) {
+export function VintageGrid({ years, hasOlder, countries, onSelect }: VintageGridProps) {
   const { t } = useTranslation(['wines', 'common'])
   const older = t('wines:vintageChart.older', { year: years[0] })
+  const countryName = (code: string | null) => {
+    const country = code && getCountryByCode(code, t)
+    return country ? `${country.flag} ${country.name}` : t('wines:vintageChart.noCountry')
+  }
   const columns = [...(hasOlder ? [older] : []), ...years.map(String)]
 
   return (
@@ -45,21 +51,33 @@ export function VintageGrid({ years, hasOlder, rows, onSelect }: VintageGridProp
           </tr>
         </thead>
         <tbody>
-          {rows.map((row) => (
-            <tr key={row.region}>
-              <th scope="row" className={classes.region}>
-                {row.region}
-              </th>
-              {row.cells.slice(hasOlder ? 0 : 1).map((cell, i) => (
-                <td key={columns[i]}>
-                  <Cell
-                    cell={cell}
-                    label={`${row.region} ${columns[i]}`}
-                    onClick={() => onSelect(row, cell)}
-                  />
-                </td>
+          {countries.map((group) => (
+            <Fragment key={group.country}>
+              <tr>
+                <th scope="rowgroup" colSpan={columns.length + 1} className={classes.country}>
+                  <span className={classes.countryName}>
+                    {countryName(group.country)}{' '}
+                    <small>{t('common:counts.bottles', { count: group.bottles })}</small>
+                  </span>
+                </th>
+              </tr>
+              {group.rows.map((row) => (
+                <tr key={row.region}>
+                  <th scope="row" className={classes.region}>
+                    {row.region}
+                  </th>
+                  {row.cells.slice(hasOlder ? 0 : 1).map((cell, i) => (
+                    <td key={columns[i]}>
+                      <Cell
+                        cell={cell}
+                        label={`${row.region} ${columns[i]}`}
+                        onClick={() => onSelect(row, cell)}
+                      />
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
+            </Fragment>
           ))}
         </tbody>
       </table>
@@ -69,19 +87,22 @@ export function VintageGrid({ years, hasOlder, rows, onSelect }: VintageGridProp
 
 function Cell({ cell, label, onClick }: { cell: VintageCell; label: string; onClick: () => void }) {
   const { t } = useTranslation(['wines', 'common'])
-  const { bottles, rating } = cell
+  const { bottles, rating, mixed } = cell
   if (bottles === 0 && !rating) return null
   const look = rating && VINTAGE_RATING_LOOKS[rating]
   const description = [
     label,
-    rating ? getVintageRatingLabel(t, rating) : t('wines:vintageChart.unknown'),
+    rating
+      ? getVintageRatingLabel(t, rating)
+      : t(mixed ? 'wines:vintageChart.mixed' : 'wines:vintageChart.unknown'),
     t('common:counts.bottles', { count: bottles }),
   ].join(', ')
   return (
     <UnstyledButton
       className={classes.cell}
       data-own={bottles > 0 || undefined}
-      data-unknown={!rating || undefined}
+      data-unknown={(!rating && !mixed) || undefined}
+      data-mixed={mixed || undefined}
       style={
         look
           ? bottles > 0

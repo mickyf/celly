@@ -494,6 +494,7 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20261231230000_add_excellent_vintages.sql` — a fourth level above `good`, filled by `20261231233000_fill_vintage_guide_excellent.sql`
 - `20261231220000_merge_chilean_regions.sql` — Chile counts as one region
 - `20261231210000_fill_vintage_guide.sql` — the researched ratings
 - `20261231200000_add_vintage_guide.sql` — checked vintage ratings, readable for all signed-in users
@@ -564,14 +565,14 @@ Stored relative to the vintage: `drink_from_years` (years until ready) and `drin
 
 ### Vintage Ratings
 
-`VintageRating` on the wine page says how a vintage was in its region: `good`, `average` or `difficult`, with a sentence and the source. Only looked up on request (`rate-vintages`, `claude-proxy/vintages.ts`); one web search covers all vintages of the region that are still open.
+`VintageRating` on the wine page says how a vintage was in its region: `excellent`, `good`, `average` or `difficult`, with a sentence and the source. Only looked up on request (`rate-vintages`, `claude-proxy/vintages.ts`); one web search covers all vintages of the region that are still open.
 
 - **The checked guide comes first:** `vintage_guide` holds researched ratings for everybody, without user data. It is read-only and filled by migrations (`*_fill_vintage_guide.sql`); `docs/VINTAGE_GUIDE.md` says how to update it once a year. `mergeRatings()` lets it win over the user's own look-ups, which only fill its gaps.
 - **Red and white** can differ (`rating_red`, `rating_white`). `ratingFor()` picks the one for the wine type, otherwise the rating of the region. A field of the chart does so only if all its own wines share a type.
 - Own look-ups are stored per region and vintage in `vintage_ratings`, not per wine. A row without a rating means that nothing reliable was found, so it isn't searched again by itself.
 - **No rating without a source** among the search results, as with prices; a CHECK constraint backs this up.
 - It is only information and doesn't change the drinking window.
-- `/vintages` shows the cellar as a vintage chart (`toVintageGrid()`, `VintageGrid.tsx`), the dashboard its summary (`VintageShareCard.tsx`). Colours and signs are in `src/constants/vintageRatings.ts`; they are chosen to be told apart by colour-blind people, so don't swap them for green and red.
+- `/vintages` shows the cellar as a vintage chart (`toVintageGrid()`, `VintageGrid.tsx`), the dashboard its summary (`VintageShareCard.tsx`). Colours and signs are in `src/constants/vintageRatings.ts`; a traffic light that colour-blind people can't read, so never show a colour without its sign. The regions are grouped by country (`groupByCountry()`).
 
 ### Web Search for Price and Picture
 

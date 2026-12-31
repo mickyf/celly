@@ -500,6 +500,7 @@
     "lookUp": "Jahrgang nachschlagen",
     "lookUpAgain": "Nochmals nachschlagen",
     "nothing": "Keine verlässliche Angabe gefunden",
+    "excellent": "Sehr guter Jahrgang",
     "good": "Guter Jahrgang",
     "average": "Mittlerer Jahrgang",
     "difficult": "Schwieriger Jahrgang",
@@ -521,6 +522,8 @@
     "left_other": "{{count}} Flaschen ohne Jahrgang oder Region fehlen hier.",
     "showWines_one": "{{count}} Flasche anzeigen",
     "showWines_other": "{{count}} Flaschen anzeigen",
-    "empty": "Noch keine Weine mit Region und Jahrgang im Bestand."
+    "empty": "Noch keine Weine mit Region und Jahrgang im Bestand.",
+    "noCountry": "Land unbekannt",
+    "mixed": "Unterschiedlich"
   }
 }

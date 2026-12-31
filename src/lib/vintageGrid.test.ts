@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countByRating, toVintageGrid } from './vintageGrid'
+import { countByRating, groupByCountry, toVintageGrid } from './vintageGrid'
 
 const wine = (
   region: string | null,
@@ -41,7 +41,7 @@ const ratings = [
 ]
 
 it('counts bottles by rating; no region, vintage or rating is unknown', () => {
-  expect(countByRating(wines, ratings)).toEqual({ good: 1, average: 3, difficult: 1, unknown: 28 })
+  expect(countByRating(wines, ratings)).toEqual({ excellent: 0, good: 1, average: 3, difficult: 1, unknown: 28 })
 })
 
 describe('toVintageGrid', () => {
@@ -60,16 +60,16 @@ describe('toVintageGrid', () => {
   })
 
   it('adds up wines, and shows ratings of years without bottles', () => {
-    expect(cell('Wallis', 2024)).toEqual({ bottles: 3, rating: 'average', vintages: [2024], wineType: null })
-    expect(cell('Wallis', 2022)).toEqual({ bottles: 0, rating: 'good', vintages: [2022], wineType: null })
-    expect(cell('Wallis', 2020)).toEqual({ bottles: 4, rating: null, vintages: [2020], wineType: null })
-    expect(cell('Zürich', 2023)).toEqual({ bottles: 0, rating: null, vintages: [2023], wineType: null })
+    expect(cell('Wallis', 2024)).toEqual({ bottles: 3, rating: 'average', mixed: false, vintages: [2024], wineType: null })
+    expect(cell('Wallis', 2022)).toEqual({ bottles: 0, rating: 'good', mixed: false, vintages: [2022], wineType: null })
+    expect(cell('Wallis', 2020)).toEqual({ bottles: 4, rating: null, mixed: false, vintages: [2020], wineType: null })
+    expect(cell('Zürich', 2023)).toEqual({ bottles: 0, rating: null, mixed: false, vintages: [2023], wineType: null })
   })
 
   it('puts older vintages together without picking one of different ratings', () => {
     expect(grid.hasOlder).toBe(true)
-    expect(grid.rows[2].cells[0]).toEqual({ bottles: 2, rating: null, vintages: [2002, 2010], wineType: null })
-    expect(grid.rows[0].cells[0]).toEqual({ bottles: 0, rating: null, vintages: [], wineType: null })
+    expect(grid.rows[2].cells[0]).toEqual({ bottles: 2, rating: null, mixed: true, vintages: [2002, 2010], wineType: null })
+    expect(grid.rows[0].cells[0]).toEqual({ bottles: 0, rating: null, mixed: false, vintages: [], wineType: null })
   })
 
   it('is empty without wines', () => {
@@ -84,5 +84,25 @@ it('goes by the colour of the own wines, and by the region if they are mixed', (
   const newest = (wines: (typeof white)[]) => toVintageGrid(wines, split).rows[0].cells.at(-1)
   expect(newest([white])).toMatchObject({ rating: 'good', wineType: 'white' })
   expect(newest([white, red])).toMatchObject({ rating: 'average', wineType: null })
-  expect(countByRating([white, red], split)).toEqual({ good: 6, average: 0, difficult: 1, unknown: 0 })
+  expect(countByRating([white, red], split)).toEqual({ excellent: 0, good: 6, average: 0, difficult: 1, unknown: 0 })
+})
+
+it('groups by country, going by where most bottles of a region come from', () => {
+  const from = (winery_id: string | null, region: string, quantity: number) => ({
+    ...wine(region, 2024, quantity),
+    winery_id,
+  })
+  const { rows } = toVintageGrid(
+    [from('it', 'Südtirol', 5), from('ch', 'Südtirol', 1), from('ch', 'Wallis', 4), from('ch', 'Zürich', 3), from(null, 'Rioja', 1)],
+    [],
+    [
+      { id: 'it', country_code: 'IT' },
+      { id: 'ch', country_code: 'CH' },
+    ],
+  )
+  expect(groupByCountry(rows).map((group) => [group.country, group.bottles, group.rows.map((row) => row.region)])).toEqual([
+    ['CH', 7, ['Wallis', 'Zürich']],
+    ['IT', 6, ['Südtirol']],
+    [null, 1, ['Rioja']],
+  ])
 })

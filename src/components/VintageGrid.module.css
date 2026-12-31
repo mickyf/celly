@@ -24,6 +24,23 @@
   text-align: left;
 }
 
+.country {
+  padding-top: var(--mantine-spacing-sm);
+  text-align: left;
+}
+
+/* Stays in view like the regions below it. */
+.countryName {
+  position: sticky;
+  left: 0;
+  font-weight: 700;
+}
+
+.countryName small {
+  color: var(--mantine-color-dimmed);
+  font-weight: 400;
+}
+
 .cell {
   display: flex;
   align-items: center;
@@ -41,6 +58,10 @@
 
 .cell[data-unknown] {
   border: 1px dashed var(--mantine-color-gray-5);
+}
+
+.cell[data-mixed] {
+  border: 1px solid var(--mantine-color-gray-5);
 }
 
 .sign {
