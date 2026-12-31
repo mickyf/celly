@@ -589,6 +589,8 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 
 ### Food Pairing Cache & History
 
+The wine type chips on `/pairing` filter through `selectPairableWines()` (`src/lib/pairableWines.ts`): no selection means every type, and the drinking-window fallback applies within the selected types. The selection is saved with each history entry and restored on replay.
+
 
 `src/lib/pairingHistory.ts` is pure localStorage logic (key `celly:pairing-history`, max 20 entries):
 - `pairingCacheKey({ menu, wineIds, language })` — normalises the menu (trim/lowercase/collapse whitespace) and sorts the wine ids, so re-asking the same question in the same cellar state hits the cache

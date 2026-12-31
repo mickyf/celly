@@ -29,7 +29,7 @@ export default defineConfig({
     css: false,
   },
   plugins: [
-    tanstackRouter({ autoCodeSplitting: true }),
+    tanstackRouter({ autoCodeSplitting: true, routeFileIgnorePattern: '\\.test\\.' }),
     react(),
 
     // PWA plugin

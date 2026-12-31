@@ -4,7 +4,11 @@
   "form": {
     "label": "What are you planning to eat?",
     "placeholder": "E.g., Grilled ribeye steak with roasted vegetables and truffle butter",
-    "description": "Describe your menu or dish in detail for better pairing suggestions"
+    "description": "Describe your menu or dish in detail for better pairing suggestions",
+    "wineTypes": {
+      "label": "Which wines?",
+      "description": "Without a selection, all types are considered"
+    }
   },
   "buttons": {
     "getPairing": "Get AI Pairing Suggestions",

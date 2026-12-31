@@ -1,3 +1,4 @@
+import { isWineType, type WineType } from '../constants/wineTypes'
 import type { PairingRecommendation } from './claude'
 
 const STORAGE_KEY = 'celly:pairing-history'
@@ -8,6 +9,8 @@ export interface PairingHistoryEntry {
   id: string
   menu: string
   wineIds: string[]
+  /** Selected type filter; absent on entries saved before it existed. */
+  wineTypes?: WineType[]
   language: 'en' | 'de-CH'
   recommendations: PairingRecommendation[]
   createdAt: number
@@ -37,6 +40,7 @@ export function loadPairingHistory(): PairingHistoryEntry[] {
       typeof e.id === 'string' &&
       typeof e.menu === 'string' &&
       Array.isArray(e.wineIds) &&
+      (e.wineTypes === undefined || (Array.isArray(e.wineTypes) && e.wineTypes.every(isWineType))) &&
       (e.language === 'en' || e.language === 'de-CH') &&
       Array.isArray(e.recommendations) &&
       typeof e.createdAt === 'number',

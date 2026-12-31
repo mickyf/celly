@@ -16,7 +16,9 @@ import {
   Loader,
   Center,
   ActionIcon,
+  Chip,
   Divider,
+  Input,
 } from '@mantine/core'
 import {
   IconChefHat,
@@ -33,6 +35,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useWines } from '../hooks/useWines'
 import { useFoodPairing } from '../hooks/useFoodPairing'
 import { useTranslation } from 'react-i18next'
+import { getWineTypeLabel, getWineTypeOptions, type WineType } from '../constants/wineTypes'
+import { selectPairableWines } from '../lib/pairableWines'
 import {
   addPairingEntry,
   clearPairingHistory,
@@ -58,11 +62,12 @@ function formatRelativeTime(timestamp: number, locale: string, now: number = Dat
 }
 
 function FoodPairing() {
-  const { t, i18n } = useTranslation(['pairing', 'common'])
+  const { t, i18n } = useTranslation(['pairing', 'common', 'wines'])
   const navigate = useNavigate()
   const [user, setUser] = useState<User | null>(null)
   const [authLoading, setAuthLoading] = useState(true)
   const [menu, setMenu] = useState('')
+  const [wineTypes, setWineTypes] = useState<WineType[]>([])
   const [history, setHistory] = useState<PairingHistoryEntry[]>(() => loadPairingHistory())
   const [activeEntry, setActiveEntry] = useState<PairingHistoryEntry | null>(null)
   const [resultsFromCache, setResultsFromCache] = useState(false)
@@ -71,19 +76,10 @@ function FoodPairing() {
   const { data: wines, isLoading: winesLoading } = useWines()
   const pairingMutation = useFoodPairing()
 
-  // Drunken wines are never pairable. Within those, prefer ones in the
-  // drinking window; if none qualify, fall back to all available wines.
-  const pairableWines = useMemo(() => {
-    if (!wines) return []
-    const available = wines.filter((w) => (w.quantity ?? 0) > 0)
-    const inWindow = available.filter(
-      (w) =>
-        !w.drink_window_start ||
-        !w.drink_window_end ||
-        (currentYear >= w.drink_window_start && currentYear <= w.drink_window_end),
-    )
-    return inWindow.length > 0 ? inWindow : available
-  }, [wines, currentYear])
+  const pairableWines = useMemo(
+    () => selectPairableWines(wines ?? [], wineTypes, currentYear),
+    [wines, wineTypes, currentYear],
+  )
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data: { session } }) => {
@@ -116,6 +112,7 @@ function FoodPairing() {
     const updated = addPairingEntry(history, {
       menu,
       wineIds,
+      wineTypes,
       language,
       recommendations: result.recommendations,
     })
@@ -127,6 +124,7 @@ function FoodPairing() {
 
   const handleReplay = (entry: PairingHistoryEntry) => {
     setMenu(entry.menu)
+    setWineTypes(entry.wineTypes ?? [])
     setActiveEntry(entry)
     setResultsFromCache(false)
   }
@@ -139,6 +137,7 @@ function FoodPairing() {
   }
 
   const recommendations = activeEntry?.recommendations ?? []
+  const canAsk = menu.trim() !== '' && pairableWines.length > 0 && !pairingMutation.isPending
 
   if (authLoading) {
     return <AuthSplash />
@@ -211,6 +210,25 @@ function FoodPairing() {
               value={menu}
               onChange={(e) => setMenu(e.currentTarget.value)}
             />
+            <Input.Wrapper
+              label={t('pairing:form.wineTypes.label')}
+              description={t('pairing:form.wineTypes.description')}
+              labelElement="div"
+            >
+              <Chip.Group
+                multiple
+                value={wineTypes}
+                onChange={(value) => setWineTypes(value as WineType[])}
+              >
+                <Group gap="xs" mt="xs">
+                  {getWineTypeOptions(t).map(({ value, label }) => (
+                    <Chip key={value} value={value}>
+                      {label}
+                    </Chip>
+                  ))}
+                </Group>
+              </Chip.Group>
+            </Input.Wrapper>
             <Group gap="xs">
               <Button
                 leftSection={
@@ -220,7 +238,7 @@ function FoodPairing() {
                     <IconSparkles size={20} />
                   )
                 }
-                disabled={!menu.trim() || pairingMutation.isPending}
+                disabled={!canAsk}
                 size="lg"
                 onClick={() => handleGetPairing(false)}
                 loading={pairingMutation.isPending}
@@ -233,7 +251,7 @@ function FoodPairing() {
                   variant="light"
                   size="xl"
                   onClick={() => handleGetPairing(true)}
-                  disabled={!menu.trim() || pairingMutation.isPending}
+                  disabled={!canAsk}
                   aria-label={t('pairing:buttons.refresh')}
                   title={t('pairing:buttons.refresh')}
                 >
@@ -361,6 +379,11 @@ function FoodPairing() {
                       <Text size="sm" lineClamp={1} style={{ flex: 1 }}>
                         {entry.menu}
                       </Text>
+                      {entry.wineTypes && entry.wineTypes.length > 0 && (
+                        <Text size="xs" c="dimmed" lineClamp={1}>
+                          {entry.wineTypes.map((type) => getWineTypeLabel(t, type)).join(', ')}
+                        </Text>
+                      )}
                       <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
                         {formatRelativeTime(entry.createdAt, i18n.language)}
                       </Text>

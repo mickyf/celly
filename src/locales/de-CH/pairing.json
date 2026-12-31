@@ -4,7 +4,11 @@
   "form": {
     "label": "Was planen Sie zu essen?",
     "placeholder": "Z.B. Gegrilltes Ribeye-Steak mit geröstetem Gemüse und Trüffelbutter",
-    "description": "Beschreiben Sie Ihr Menü oder Gericht detailliert für bessere Pairing-Vorschläge"
+    "description": "Beschreiben Sie Ihr Menü oder Gericht detailliert für bessere Pairing-Vorschläge",
+    "wineTypes": {
+      "label": "Welche Weine?",
+      "description": "Ohne Auswahl werden alle Typen berücksichtigt"
+    }
   },
   "buttons": {
     "getPairing": "KI-Pairing-Vorschläge abrufen",

@@ -107,6 +107,25 @@ describe('localStorage round-trip', () => {
     expect(loadPairingHistory()).toEqual([])
   })
 
+  it('keeps the wine type filter and still loads entries saved without one', () => {
+    const history = addPairingEntry(
+      addPairingEntry([], baseEntry, 0),
+      { ...baseEntry, wineTypes: ['red', 'port'] },
+      1,
+    )
+    savePairingHistory(history)
+    expect(loadPairingHistory().map((e) => e.wineTypes)).toEqual([['red', 'port'], undefined])
+  })
+
+  it('drops entries with an unknown wine type', () => {
+    const [entry] = addPairingEntry([], baseEntry, 0)
+    window.localStorage.setItem(
+      'celly:pairing-history',
+      JSON.stringify([{ ...entry, wineTypes: ['beer'] }]),
+    )
+    expect(loadPairingHistory()).toEqual([])
+  })
+
   it('clears storage', () => {
     savePairingHistory(addPairingEntry([], baseEntry, 0))
     clearPairingHistory()
