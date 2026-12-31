@@ -9,8 +9,7 @@
   },
   "ignorePatterns": [
     "dist",
-    "coverage",
-    "mcp-server/dist"
+    "coverage"
   ],
   "overrides": [
     {

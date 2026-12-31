@@ -14,7 +14,7 @@
     "gen-types": "npx supabase gen types typescript --remote > src/types/database.ts",
     "gen-icons": "node scripts/generate-icons.js",
     "prepare": "husky",
-    "typecheck": "tsc -b && tsc -p mcp-server --noEmit"
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "@mantine/charts": "^9.9.2",

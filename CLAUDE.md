@@ -15,10 +15,10 @@ npm run dev
 # Build for production (TypeScript + Vite)
 npm run build
 
-# Lint codebase (Oxlint — one pass covers src/, supabase/functions/ and mcp-server/)
+# Lint codebase (Oxlint — one pass covers src/ and supabase/functions/)
 npm run lint
 
-# Type-check without emitting (app project refs + the MCP server)
+# Type-check without emitting (all project references)
 npm run typecheck
 
 # Run tests (Vitest + happy-dom + React Testing Library)
@@ -39,17 +39,12 @@ npx supabase migration new <name>          # Scaffold a new migration file
 npx supabase db push --remote                       # Apply pending migrations to the linked cloud project
 npx supabase functions deploy claude-proxy --no-verify-jwt
 npx supabase functions deploy sentry-proxy --no-verify-jwt
-npx supabase functions deploy mcp-server-proxy --no-verify-jwt
 npx supabase secrets set CLAUDE_API_KEY=<key>
-
-# MCP Server commands
-cd mcp-server && npm install && npm run build  # Build MCP server
-cd mcp-server && npm run dev                   # Watch mode for development
 ```
 
 ## Dependency cooldown
 
-`.npmrc` and `mcp-server/.npmrc` set `min-release-age=3`: npm only resolves versions published at least 3 days ago, as protection against compromised releases. npm reads the project `.npmrc` per package root, so keep both files in sync. If the cooldown blocks an urgent security fix, exempt that one package with `min-release-age-exclude[]=<package>` and remove the line again afterwards.
+`.npmrc` sets `min-release-age=3`: npm only resolves versions published at least 3 days ago, as protection against compromised releases. If the cooldown blocks an urgent security fix, exempt that one package with `min-release-age-exclude[]=<package>` and remove the line again afterwards.
 
 ## Git hooks
 
@@ -63,21 +58,15 @@ Cloudflare Pages auto-deploys on master push, so this is the safety net before c
 
 ## Linting (Oxlint) and TypeScript 7
 
-**Linting** is [Oxlint](https://oxc.rs), configured in `.oxlintrc.json`. One pass at the repo root covers `src/`, `supabase/functions/` and `mcp-server/` — there is no separate MCP lint step and no per-project eslint config.
+**Linting** is [Oxlint](https://oxc.rs), configured in `.oxlintrc.json`. One pass at the repo root covers `src/` and `supabase/functions/`.
 
 - The config was produced by `npx @oxlint/migrate` from the old flat eslint config and is a rule-for-rule translation, so the rules that were enforced before still are. Namespaces changed: `@typescript-eslint/*` → `typescript/*`, and both `react-hooks/*` and `react-refresh/*` → `react/*`.
 - Existing `// eslint-disable-next-line <original-rule-name>` comments still work — Oxlint understands the ESLint names. Don't churn them.
 - `react/only-export-components` takes `customHOCs` where the ESLint plugin took `extraHOCs`; `src/routes/**` still turns it off, since TanStack Router files must export `Route` beside their component.
 
-**Type-checking** is TypeScript 7 stable — the Go-based native compiler — via `npm run typecheck`:
+**Type-checking** is TypeScript 7 stable — the Go-based native compiler — via `npm run typecheck` (`tsc -b`). Oxlint is type-unaware by design, so this is the only type check in the gate.
 
-```bash
-tsc -b && tsc -p mcp-server --noEmit
-```
-
-The second half matters. Oxlint is type-unaware by design, and `mcp-server/tsconfig.json` is not a project reference of the root `tsconfig.json`, so without that explicit pass nothing in the gate would type-check the MCP server.
-
-`typescript` is a plain `^7.0.2` in both projects — no aliases, no `tsc6`, no `@typescript/native-preview`. It got that way *because* ESLint is gone: typescript-eslint throws outright on the TS 7 API (`Error: typescript-eslint does not support TS 7.0`) and no published release supports it, so while ESLint was in the picture the TS 6 API had to be kept alongside under an alias. Reintroducing an ESLint-based tool would bring that constraint back.
+`typescript` is a plain `^7.x` range — no aliases, no `tsc6`, no `@typescript/native-preview`. It got that way *because* ESLint is gone: typescript-eslint throws outright on the TS 7 API (`Error: typescript-eslint does not support TS 7.0`) and no published release supports it, so while ESLint was in the picture the TS 6 API had to be kept alongside under an alias. Reintroducing an ESLint-based tool would bring that constraint back.
 
 ## Testing rule (always consider tests)
 
@@ -108,7 +97,6 @@ Conventions:
 - **Internationalization**: react-i18next with English and German (Swiss) translations
 - **Error Tracking**: Sentry for error monitoring and performance tracking
 - **PWA Support**: Installable app with offline capabilities via Vite PWA plugin
-- **MCP Server**: Model Context Protocol server for AI assistant integration
 
 ### Internationalization (i18n)
 
@@ -537,10 +525,9 @@ backfilled an opening movement for wines created before this rule existed.
 
 **Source of truth** (`src/constants/wineTypes.ts`): `WINE_TYPES = ['red', 'white', 'rose', 'sparkling', 'dessert', 'port']`, with `isWineType()`, `WINE_TYPE_COLORS` (Mantine badge colours), `getWineTypeLabel(t, type)` and `getWineTypeOptions(t)`.
 
-The same list is duplicated in three other places that cannot import it — keep them in sync when adding a type:
+The same list is duplicated in two other places that cannot import it — keep them in sync when adding a type:
 1. The `wines_wine_type_check` DB constraint (needs a new migration)
 2. `WINE_TYPES` in `supabase/functions/claude-proxy/index.ts` (Deno, validates enrichment + import output)
-3. The `add_wine` tool schema `enum` in `mcp-server/src/index.ts` (the `mcp-server-proxy` Edge Function passes `wine_type` straight through and relies on the DB constraint)
 
 Labels live under `wines:wineType.options.*` in both locales. The column is nullable — an unset type counts as incomplete for `wineNeedsEnrichment()`.
 
@@ -794,77 +781,6 @@ When adding new features or text:
 5. For pluralization: use `t('key', { count: n })` with separate singular/plural keys
 6. Keep namespaces focused: common (buttons, errors), wines (wine-specific), dashboard, etc.
 
-### MCP Server Integration
-
-**Overview**:
-The Model Context Protocol (MCP) server enables AI assistants like Claude Desktop to interact with Celly through natural language. Users can view their wine collection and add wines conversationally.
-
-**Architecture** (`mcp-server/`):
-- Standalone Node.js application using `@modelcontextprotocol/sdk`
-- Communicates with Supabase REST API using authenticated user tokens
-- Runs as stdio transport for Claude Desktop integration
-- TypeScript source in `src/`, compiled to `dist/`
-- Linted and type-checked from the repo root (`npm run lint`, `npm run typecheck`) — it has no lint config or lint script of its own
-
-**Edge Function** (`supabase/functions/mcp-server-proxy/index.ts`):
-An HTTP counterpart to the stdio server, for MCP clients that cannot spawn a local process. It validates the `Authorization` header, then dispatches on `body.action` — `list_wines`, `get_wine`, `add_wine`, `list_wineries`, `get_winery`, `add_winery` — against the user's own RLS-scoped rows. Deploy it with `--no-verify-jwt` (it does its own auth check).
-
-**Setup**:
-```bash
-cd mcp-server
-npm install
-npm run build
-```
-
-**Configuration**:
-MCP server requires three environment variables:
-- `SUPABASE_URL` - Supabase instance URL
-- `SUPABASE_ANON_KEY` - Supabase anonymous key
-- `USER_AUTH_TOKEN` - User's auth token from Supabase auth
-
-**Claude Desktop Integration**:
-Add to `claude_desktop_config.json`:
-```json
-{
-  "mcpServers": {
-    "celly": {
-      "command": "node",
-      "args": ["/absolute/path/to/celly/mcp-server/dist/index.js"],
-      "env": {
-        "SUPABASE_URL": "http://127.0.0.1:54321",
-        "SUPABASE_ANON_KEY": "your-key",
-        "USER_AUTH_TOKEN": "your-token"
-      }
-    }
-  }
-}
-```
-
-**Resources**:
-- `celly://wines` - Wine collection organized by drinking status
-- `celly://wines/{id}` - Individual wine details with tasting notes
-- `celly://wineries` - List of wineries with country codes
-- `celly://wineries/{id}` - Winery details with associated wines
-
-**Tools**:
-- `list_wines` / `get_wine` / `add_wine` - Wine management (add takes name, wine_type, vintage, grapes, quantity, drink_window_start, drink_window_end, price, bottle_size as text e.g. "75cl", food_pairings, winery_id)
-- `list_wineries` / `get_winery` / `add_winery` - Winery management (add takes name and ISO 3166-1 alpha-2 country_code)
-
-**Security**:
-- All requests authenticated via user token
-- Row Level Security (RLS) enforced by Supabase
-- No admin privileges or cross-user access
-
-**Files**:
-- `mcp-server/src/index.ts` - Main server with resource/tool handlers
-- `mcp-server/src/client.ts` - Supabase REST API client
-- `mcp-server/src/resources.ts` - Resource formatters (markdown)
-- `mcp-server/src/tools.ts` - Tool implementations
-- `mcp-server/src/config.ts` - Environment configuration
-- `mcp-server/src/types.ts` - TypeScript interfaces
-
-See [mcp-server/README.md](mcp-server/README.md) for detailed documentation.
-
 ## Known Constraints
 
 - **Single User**: No multi-user/sharing features (intentionally scoped out)
@@ -872,7 +788,7 @@ See [mcp-server/README.md](mcp-server/README.md) for detailed documentation.
 - **AI Rate Limiting**: Bulk enrichment uses a 1 second delay between requests to avoid API rate limits
 - **Food Pairing Language**: Food pairings must be in Swiss Standard German (Schweizer Hochdeutsch)
 - **Merges are not transactional**: `useMergeWines` / `useMergeWineries` run several sequential writes from the client; a failure part-way leaves children already re-pointed
-- **Wine type enum is duplicated** across the DB constraint, `src/constants/wineTypes.ts`, `claude-proxy`, and the MCP tool schema — see **Wine Types**
+- **Wine type enum is duplicated** across the DB constraint, `src/constants/wineTypes.ts` and `claude-proxy` — see **Wine Types**
 
 ## Deployment Considerations
 
@@ -902,9 +818,6 @@ npx supabase functions deploy sentry-proxy --no-verify-jwt
 
 # Deploy the Claude proxy function
 npx supabase functions deploy claude-proxy --no-verify-jwt
-
-# Deploy the MCP HTTP proxy function
-npx supabase functions deploy mcp-server-proxy --no-verify-jwt
 
 # Set Claude API key as a secret
 npx supabase secrets set CLAUDE_API_KEY=sk-ant-your-key-here
