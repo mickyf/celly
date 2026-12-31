@@ -31,6 +31,10 @@
   },
   "wineCount": "{{count}} wine available in your cellar",
   "wineCount_other": "{{count}} wines available in your cellar",
+  "purchase": {
+    "title": "Worth buying",
+    "description": "Nothing in your cellar is a really good match for this dish. These wines would be:"
+  },
   "results": {
     "title": "Pairing Recommendations",
     "rank": "#{{rank}} Recommendation",

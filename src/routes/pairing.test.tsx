@@ -36,6 +36,13 @@ vi.mock('../hooks/useWines', () => {
   return { useWines: () => ({ data, isLoading: false }) }
 })
 
+vi.mock('../hooks/useWineries', () => ({
+  useWineries: () => ({ data: [], isLoading: false }),
+}))
+vi.mock('../hooks/useTastingNotes', () => ({
+  useTastingNotes: () => ({ data: [{ wine_id: 'red', rating: 5, notes: 'top' }], isLoading: false }),
+}))
+
 import i18n from '../i18n/config'
 import { renderWithProviders } from '../test/renderWithProviders'
 import { Route } from './pairing'
@@ -73,14 +80,21 @@ describe('/pairing wine type chips', () => {
     await user.click(screen.getByRole('checkbox', { name: 'Red' }))
     await user.click(ask())
     expect(askedIds()).toEqual(['red'])
+    expect(mutateAsync.mock.calls[0][0].wines[0].tastingNotes).toEqual([{ rating: 5, notes: 'top' }])
   })
 
-  it('cannot ask when no wine matches the selection', async () => {
+  it('shows what to buy when no wine matches the selection', async () => {
+    mutateAsync.mockResolvedValue({
+      recommendations: [],
+      purchaseSuggestions: [{ wine: 'Tawny Port', explanation: 'Nutty and sweet.' }],
+    })
     const user = userEvent.setup()
     renderWithProviders(<Page />)
-    await user.type(await screen.findByRole('textbox'), 'Steak')
+    await user.type(await screen.findByRole('textbox'), 'Stilton')
     await user.click(screen.getByRole('checkbox', { name: 'Port' }))
-    expect(ask()).toBeDisabled()
+    await user.click(ask())
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ wines: [], wineTypes: ['port'] })
+    expect(await screen.findByText('Tawny Port')).toBeInTheDocument()
   })
 
   it('restores the selection when a past pairing is replayed', async () => {

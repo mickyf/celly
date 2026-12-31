@@ -29,14 +29,17 @@ import {
   IconRefresh,
   IconHistory,
   IconTrash,
+  IconShoppingCart,
 } from '@tabler/icons-react'
 import { supabase } from '../lib/supabase'
 import { useEffect, useMemo, useState } from 'react'
 import { useWines } from '../hooks/useWines'
 import { useFoodPairing } from '../hooks/useFoodPairing'
+import { useTastingNotes } from '../hooks/useTastingNotes'
+import { useWineries } from '../hooks/useWineries'
 import { useTranslation } from 'react-i18next'
 import { getWineTypeLabel, getWineTypeOptions, type WineType } from '../constants/wineTypes'
-import { selectPairableWines } from '../lib/pairableWines'
+import { selectPairableWines, toPairingWines } from '../lib/pairableWines'
 import {
   addPairingEntry,
   clearPairingHistory,
@@ -71,14 +74,15 @@ function FoodPairing() {
   const [history, setHistory] = useState<PairingHistoryEntry[]>(() => loadPairingHistory())
   const [activeEntry, setActiveEntry] = useState<PairingHistoryEntry | null>(null)
   const [resultsFromCache, setResultsFromCache] = useState(false)
-  const [currentYear] = useState(() => new Date().getFullYear())
 
   const { data: wines, isLoading: winesLoading } = useWines()
+  const { data: wineries, isLoading: wineriesLoading } = useWineries()
+  const { data: tastingNotes, isLoading: notesLoading } = useTastingNotes()
   const pairingMutation = useFoodPairing()
 
   const pairableWines = useMemo(
-    () => selectPairableWines(wines ?? [], wineTypes, currentYear),
-    [wines, wineTypes, currentYear],
+    () => selectPairableWines(wines ?? [], wineTypes),
+    [wines, wineTypes],
   )
 
   useEffect(() => {
@@ -89,13 +93,11 @@ function FoodPairing() {
   }, [])
 
   const handleGetPairing = async (force = false) => {
-    if (pairableWines.length === 0) return
-
     const language = i18n.language as 'en' | 'de-CH'
     const wineIds = pairableWines.map((w) => w.id)
 
     if (!force) {
-      const cached = findCachedPairing(history, { menu, wineIds, language })
+      const cached = findCachedPairing(history, { menu, wineIds, wineTypes, language })
       if (cached) {
         setActiveEntry(cached)
         setResultsFromCache(true)
@@ -105,7 +107,8 @@ function FoodPairing() {
 
     const result = await pairingMutation.mutateAsync({
       menu,
-      wines: pairableWines,
+      wines: toPairingWines(pairableWines, wineries ?? [], tastingNotes ?? []),
+      wineTypes,
       language,
     })
 
@@ -115,6 +118,7 @@ function FoodPairing() {
       wineTypes,
       language,
       recommendations: result.recommendations,
+      purchaseSuggestions: result.purchaseSuggestions,
     })
     setHistory(updated)
     savePairingHistory(updated)
@@ -137,7 +141,8 @@ function FoodPairing() {
   }
 
   const recommendations = activeEntry?.recommendations ?? []
-  const canAsk = menu.trim() !== '' && pairableWines.length > 0 && !pairingMutation.isPending
+  const purchaseSuggestions = activeEntry?.purchaseSuggestions ?? []
+  const canAsk = menu.trim() !== '' && !pairingMutation.isPending
 
   if (authLoading) {
     return <AuthSplash />
@@ -147,7 +152,7 @@ function FoodPairing() {
     return <Navigate to="/login" />
   }
 
-  if (winesLoading) {
+  if (winesLoading || wineriesLoading || notesLoading) {
     return (
       <Center h={400}>
         <Loader size="lg" />
@@ -266,7 +271,7 @@ function FoodPairing() {
           </Stack>
         </Paper>
 
-        {recommendations.length > 0 && (
+        {(recommendations.length > 0 || purchaseSuggestions.length > 0) && (
           <Stack gap="md">
             <Group justify="space-between" align="flex-start">
               <Group>
@@ -336,6 +341,30 @@ function FoodPairing() {
                 </Stack>
               </Paper>
             ))}
+
+            {purchaseSuggestions.length > 0 && (
+              <Paper shadow="sm" p="xl" radius="md" withBorder>
+                <Stack gap="md">
+                  <Group gap="sm" wrap="nowrap">
+                    <IconShoppingCart size={24} stroke={1.5} />
+                    <div>
+                      <Title order={3}>{t('pairing:purchase.title')}</Title>
+                      <Text size="sm" c="dimmed">
+                        {t('pairing:purchase.description')}
+                      </Text>
+                    </div>
+                  </Group>
+                  {purchaseSuggestions.map((suggestion) => (
+                    <div key={suggestion.wine}>
+                      <Text fw={600}>{suggestion.wine}</Text>
+                      <Text size="sm" style={{ lineHeight: 1.6 }}>
+                        {suggestion.explanation}
+                      </Text>
+                    </div>
+                  ))}
+                </Stack>
+              </Paper>
+            )}
 
             <Button variant="subtle" onClick={() => setActiveEntry(null)}>
               {t('pairing:buttons.clearResults')}

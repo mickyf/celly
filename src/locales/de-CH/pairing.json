@@ -31,6 +31,10 @@
   },
   "wineCount": "{{count}} Wein in Ihrem Keller verfügbar",
   "wineCount_other": "{{count}} Weine in Ihrem Keller verfügbar",
+  "purchase": {
+    "title": "Kaufempfehlung",
+    "description": "In Ihrem Keller passt nichts wirklich gut zu diesem Gericht. Diese Weine wären geeignet:"
+  },
   "results": {
     "title": "Pairing-Empfehlungen",
     "rank": "#{{rank}} Empfehlung",

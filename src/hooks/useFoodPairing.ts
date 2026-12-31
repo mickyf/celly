@@ -3,20 +3,21 @@ import { useTranslation } from 'react-i18next'
 import { getFoodPairing, type PairingResponse } from '../lib/claude'
 import { showMutationError } from '../lib/mutationError'
 import * as Sentry from '@sentry/react'
-import type { Database } from '../types/database'
-
-type Wine = Database['public']['Tables']['wines']['Row']
+import type { WineType } from '../constants/wineTypes'
+import type { PairingWine } from '../lib/pairableWines'
 
 interface PairingRequest {
   menu: string
-  wines: Wine[]
+  /** Can be empty: Claude then only suggests what to buy. */
+  wines: PairingWine[]
+  wineTypes?: WineType[]
   language?: 'en' | 'de-CH'
 }
 
 export const useFoodPairing = () => {
   const { t } = useTranslation('common')
   return useMutation({
-    mutationFn: async ({ menu, wines, language = 'de-CH' }: PairingRequest): Promise<PairingResponse> => {
+    mutationFn: async ({ menu, wines, wineTypes = [], language = 'de-CH' }: PairingRequest): Promise<PairingResponse> => {
       Sentry.addBreadcrumb({
         category: 'ai.pairing',
         message: 'Requesting food pairing recommendation',
@@ -28,18 +29,7 @@ export const useFoodPairing = () => {
         },
       })
 
-      if (wines.length === 0) {
-        const error = new Error('No wines available in your cellar for pairing')
-        Sentry.captureException(error, {
-          tags: {
-            errorType: 'validation',
-            operation: 'foodPairing',
-          },
-        })
-        throw error
-      }
-
-      return await getFoodPairing(menu, wines, language)
+      return await getFoodPairing(menu, wines, wineTypes, language)
     },
     onError: (error: Error) => showMutationError(t, error),
   })

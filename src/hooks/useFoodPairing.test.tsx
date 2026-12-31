@@ -24,41 +24,43 @@ vi.mock('@mantine/notifications', async () => {
 })
 
 import { renderHookWithProviders } from '../test/renderHookWithProviders'
+import type { PairingWine } from '../lib/pairableWines'
 import { useFoodPairing } from './useFoodPairing'
 
 const mockClient = getSupabaseMock()
 
-const wine = (overrides: Record<string, unknown> = {}) =>
-  ({
-    id: 'w-1',
-    name: 'Barolo',
-    vintage: 2018,
-    grapes: ['Nebbiolo'],
-    quantity: 2,
-    price: 80,
-    bottle_size: '75cl',
-    drink_window_start: 2025,
-    drink_window_end: 2030,
-    food_pairings: null,
-    photo_url: null,
-    user_id: 'u',
-    winery_id: null,
-    created_at: null,
-    updated_at: null,
-    ...overrides,
-  }) as never
+const wine = (overrides: Partial<PairingWine> = {}): PairingWine => ({
+  id: 'w-1',
+  name: 'Barolo',
+  vintage: 2018,
+  grapes: ['Nebbiolo'],
+  quantity: 2,
+  price: 80,
+  wineType: 'red',
+  winery: { name: 'Testgut', countryCode: 'IT' },
+  drinkWindowStart: 2025,
+  drinkWindowEnd: 2030,
+  foodPairings: null,
+  tastingNotes: [],
+  ...overrides,
+})
 
 beforeEach(() => {
   mockClient.functionsInvoke.mockReset()
 })
 
 describe('useFoodPairing', () => {
-  it('throws before calling claude when there are no wines', async () => {
+  it('also asks without wines, to get purchase suggestions', async () => {
+    const answer = { recommendations: [], purchaseSuggestions: [{ wine: 'Chablis', explanation: 'x' }] }
+    mockClient.functionsInvoke.mockResolvedValueOnce({ data: answer, error: null })
     const { result } = renderHookWithProviders(() => useFoodPairing())
-    await expect(
-      result.current.mutateAsync({ menu: 'risotto', wines: [] }),
-    ).rejects.toThrow(/no wines/i)
-    expect(mockClient.functionsInvoke).not.toHaveBeenCalled()
+    expect(
+      await result.current.mutateAsync({ menu: 'oysters', wines: [], wineTypes: ['white'] }),
+    ).toEqual(answer)
+    expect(mockClient.functionsInvoke).toHaveBeenCalledWith(
+      'claude-proxy',
+      { body: expect.objectContaining({ availableWines: [], wineTypes: ['white'] }) },
+    )
   })
 
   it('forwards menu, wine subset and language to the edge function and returns its result', async () => {
@@ -95,16 +97,7 @@ describe('useFoodPairing', () => {
           type: 'food-pairing',
           menu: 'risotto al tartufo',
           language: 'en',
-          availableWines: [
-            {
-              id: 'w-1',
-              name: 'Barolo',
-              vintage: 2018,
-              grapes: ['Nebbiolo'],
-              quantity: 2,
-              price: 80,
-            },
-          ],
+          availableWines: [wine()],
         }),
       }),
     )

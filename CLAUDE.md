@@ -94,7 +94,7 @@ Conventions:
 - **State Management**: TanStack Query for server state
 - **UI Framework**: Mantine UI v9 with custom grape theme
 - **Backend**: Supabase (PostgreSQL + Auth + Storage)
-- **AI Integration**: Anthropic Claude Sonnet 5 (`claude-sonnet-5`) via the `claude-proxy` Edge Function
+- **AI Integration**: Anthropic Claude Opus 5.6 (food pairing) and Sonnet 5.6 (everything else) via the `claude-proxy` Edge Function
 - **Internationalization**: react-i18next with English and German (Swiss) translations
 - **Error Tracking**: Sentry for error monitoring and performance tracking
 - **PWA Support**: Installable app with offline capabilities via Vite PWA plugin
@@ -251,7 +251,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 - Edge Function validates user session and forwards requests to Claude API
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
-- Model: `claude-sonnet-5` for every request type. Extended thinking is `adaptive` for food pairing and `disabled` elsewhere.
+- Models: `claude-opus-5-6` for food pairing, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
 - Dispatches on `body.type`; five types are handled — `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
 - API key resolution (`resolveApiKey.ts`): the caller's own `user_settings.claude_api_key` wins; the global `CLAUDE_API_KEY` secret is the fallback. Blank/whitespace values are treated as absent.
@@ -261,16 +261,16 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 - All Claude API logic (prompts, parsing, validation) runs server-side
 
 **AI Food Pairing Flow** (`src/lib/claude.ts` - `getFoodPairing` function):
-1. Frontend collects available wines and menu/dish
-2. Sends request to Edge Function with wine data and language preference
-3. Edge Function formats wine list and sends prompt to Claude Sonnet 5 (with adaptive thinking)
-4. Claude returns JSON with pairing recommendations
-5. Edge Function maps `wineIndex` back to actual wine IDs
+1. Frontend collects every wine in stock (optionally limited by type) and joins winery, drinking window, known pairings and the latest tasting notes (`toPairingWines()`)
+2. Sends them with the menu/dish and the language to the Edge Function
+3. Edge Function builds the prompt (`foodPairing.ts`) and asks Claude Opus 5.6. The drinking window is a criterion in the prompt, not a filter: wines that aren't ready are only recommended if they suit the dish clearly better
+4. Claude returns JSON with up to 3 recommendations and, only if nothing in the cellar is a really good match (or no wine is available), 1-2 `purchaseSuggestions`: styles to buy, without prices or availability
+5. Edge Function maps `wineIndex` back to actual wine IDs and drops numbers that match no wine
 6. Frontend displays ranked results with explanations and pairing scores
 
 **AI Wine Enrichment** (`src/lib/claude.ts` - `enrichWineData` function):
 - Frontend sends wine name and existing data to Edge Function
-- Edge Function uses Claude Sonnet 5 to automatically fill missing wine data fields
+- Edge Function uses Claude Sonnet 5.6 to automatically fill missing wine data fields
 - Can enrich: grapes, vintage, wine type, drinking window, winery (with intelligent matching), price, and food pairings
 - Returns confidence levels: high, medium, low for each enriched field
 - Edge Function validates all returned data (vintage ranges 1800-current year, wine type against the enum, country codes ISO 3166-1 alpha-2, price ranges 0-10000)
@@ -567,7 +567,7 @@ These are multi-step client-side operations, not transactions — a mid-way fail
 The user uploads a wine merchant's PDF or image; Claude extracts a list of wines that the user reviews in an editable table before persisting. Restocks of existing wines and creation of new ones happen in the same operation, grouped by a client-generated batch UUID.
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
-A `parse-order-document` request type sends the file as either a `document` (PDFs) or `image` content block to Claude Sonnet 5 with a strict JSON-output prompt and an explicit injection-defense preamble. Server-side validates type + size (5 MB cap), runs every parsed row through whitelist checks (vintage range, wine-type enum, bottle-size enum, ISO country code), and drops invalid rows.
+A `parse-order-document` request type sends the file as either a `document` (PDFs) or `image` content block to Claude Sonnet 5.6 with a strict JSON-output prompt and an explicit injection-defense preamble. Server-side validates type + size (5 MB cap), runs every parsed row through whitelist checks (vintage range, wine-type enum, bottle-size enum, ISO country code), and drops invalid rows.
 
 **Frontend** (`src/lib/claude.ts`, `src/hooks/useOrderImport.ts`):
 - `parseOrderDocument(file)` — base64-encodes the file and invokes the proxy. Rejects unsupported MIME types client-side before the call.
@@ -589,11 +589,11 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 
 ### Food Pairing Cache & History
 
-The wine type chips on `/pairing` filter through `selectPairableWines()` (`src/lib/pairableWines.ts`): no selection means every type, and the drinking-window fallback applies within the selected types. The selection is saved with each history entry and restored on replay.
+The wine type chips on `/pairing` filter through `selectPairableWines()` (`src/lib/pairableWines.ts`): no selection means every type. The selection is saved with each history entry and restored on replay.
 
 
 `src/lib/pairingHistory.ts` is pure localStorage logic (key `celly:pairing-history`, max 20 entries):
-- `pairingCacheKey({ menu, wineIds, language })` — normalises the menu (trim/lowercase/collapse whitespace) and sorts the wine ids, so re-asking the same question in the same cellar state hits the cache
+- `pairingCacheKey({ menu, wineIds, wineTypes, language })` — normalises the menu (trim/lowercase/collapse whitespace) and sorts the wine ids, so re-asking the same question in the same cellar state hits the cache
 - `findCachedPairing(history, input, now, ttlMs)` — returns a hit within `PAIRING_CACHE_TTL_MS` (5 minutes), otherwise `null`
 - `loadPairingHistory()` / `savePairingHistory()` / `addPairingEntry()` / `clearPairingHistory()` — every read validates entry shape and every write swallows quota errors, so a corrupt or disabled store degrades to "no history" rather than throwing
 

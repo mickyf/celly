@@ -1,5 +1,5 @@
 import { isWineType, type WineType } from '../constants/wineTypes'
-import type { PairingRecommendation } from './claude'
+import type { PairingRecommendation, PurchaseSuggestion } from './claude'
 
 const STORAGE_KEY = 'celly:pairing-history'
 const MAX_ENTRIES = 20
@@ -13,19 +13,22 @@ export interface PairingHistoryEntry {
   wineTypes?: WineType[]
   language: 'en' | 'de-CH'
   recommendations: PairingRecommendation[]
+  purchaseSuggestions?: PurchaseSuggestion[]
   createdAt: number
 }
 
 interface CacheKeyInput {
   menu: string
   wineIds: string[]
+  /** Part of the key because purchase suggestions depend on it even with the same wines. */
+  wineTypes?: WineType[]
   language: 'en' | 'de-CH'
 }
 
-export function pairingCacheKey({ menu, wineIds, language }: CacheKeyInput): string {
+export function pairingCacheKey({ menu, wineIds, wineTypes = [], language }: CacheKeyInput): string {
   const normalizedMenu = menu.trim().toLowerCase().replace(/\s+/g, ' ')
   const sortedIds = [...wineIds].sort().join(',')
-  return `${language}|${normalizedMenu}|${sortedIds}`
+  return `${language}|${normalizedMenu}|${sortedIds}|${[...wineTypes].sort().join(',')}`
 }
 
 export function loadPairingHistory(): PairingHistoryEntry[] {
@@ -43,6 +46,7 @@ export function loadPairingHistory(): PairingHistoryEntry[] {
       (e.wineTypes === undefined || (Array.isArray(e.wineTypes) && e.wineTypes.every(isWineType))) &&
       (e.language === 'en' || e.language === 'de-CH') &&
       Array.isArray(e.recommendations) &&
+      (e.purchaseSuggestions === undefined || Array.isArray(e.purchaseSuggestions)) &&
       typeof e.createdAt === 'number',
     )
   } catch {
@@ -82,7 +86,7 @@ export function findCachedPairing(
   return (
     history.find(
       (e) =>
-        pairingCacheKey({ menu: e.menu, wineIds: e.wineIds, language: e.language }) === key &&
+        pairingCacheKey(e) === key &&
         now - e.createdAt < ttlMs,
     ) ?? null
   )

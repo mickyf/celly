@@ -30,6 +30,13 @@ describe('pairingCacheKey', () => {
     )
   })
 
+  it('differs by selected wine types, in any order', () => {
+    const key = (wineTypes?: ('red' | 'port')[]) =>
+      pairingCacheKey({ menu: 'x', wineIds: [], wineTypes, language: 'en' })
+    expect(key(['red'])).not.toBe(key())
+    expect(key(['red', 'port'])).toBe(key(['port', 'red']))
+  })
+
   it('differs by language', () => {
     expect(pairingCacheKey({ menu: 'x', wineIds: ['a'], language: 'en' })).not.toBe(
       pairingCacheKey({ menu: 'x', wineIds: ['a'], language: 'de-CH' }),

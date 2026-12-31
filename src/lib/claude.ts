@@ -1,12 +1,11 @@
 import * as Sentry from '@sentry/react'
-import type { Database } from '../types/database'
 import type { WineType } from '../constants/wineTypes'
+import type { PairingWine } from './pairableWines'
 import { supabase } from './supabase'
 
-type Wine = Database['public']['Tables']['wines']['Row']
-
 // Telemetry label only — the real model is chosen server-side in the claude-proxy Edge Function.
-const CLAUDE_MODEL = 'claude-sonnet-5'
+const CLAUDE_MODEL = 'claude-sonnet-5-6'
+const PAIRING_MODEL = 'claude-opus-5-6'
 
 export interface PairingRecommendation {
   wineId: string
@@ -18,8 +17,15 @@ export interface PairingRecommendation {
   explanation: string
 }
 
+/** A style to buy, given when nothing in the cellar suits the dish well. */
+export interface PurchaseSuggestion {
+  wine: string
+  explanation: string
+}
+
 export interface PairingResponse {
   recommendations: PairingRecommendation[]
+  purchaseSuggestions?: PurchaseSuggestion[]
 }
 
 export interface WineEnrichmentData {
@@ -61,14 +67,8 @@ export interface WineryEnrichmentResponse {
 interface FoodPairingRequest {
   type: 'food-pairing'
   menu: string
-  availableWines: Array<{
-    id: string
-    name: string
-    vintage: number | null
-    grapes: string[]
-    quantity: number | null
-    price: number | null
-  }>
+  availableWines: PairingWine[]
+  wineTypes: WineType[]
   language: 'en' | 'de-CH'
 }
 
@@ -148,7 +148,8 @@ async function callClaudeProxy<T>(
 
 export async function getFoodPairing(
   menu: string,
-  availableWines: Wine[],
+  availableWines: PairingWine[],
+  wineTypes: WineType[],
   language: 'en' | 'de-CH' = 'de-CH'
 ): Promise<PairingResponse> {
   // Start Sentry span for performance tracking
@@ -157,7 +158,7 @@ export async function getFoodPairing(
       name: 'claude.getFoodPairing',
       op: 'ai.request',
       attributes: {
-        'ai.model': CLAUDE_MODEL,
+        'ai.model': PAIRING_MODEL,
         'ai.request.wines_count': availableWines.length,
         'ai.request.language': language,
         'ai.request.menu_length': menu.length,
@@ -180,14 +181,8 @@ export async function getFoodPairing(
         const request: FoodPairingRequest = {
           type: 'food-pairing',
           menu,
-          availableWines: availableWines.map((w) => ({
-            id: w.id,
-            name: w.name,
-            vintage: w.vintage,
-            grapes: w.grapes,
-            quantity: w.quantity,
-            price: w.price,
-          })),
+          availableWines,
+          wineTypes,
           language,
         }
 
