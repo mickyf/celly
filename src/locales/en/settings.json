@@ -1,4 +1,13 @@
 {
+    "taste": {
+        "title": "Taste profile",
+        "description": "Food pairing uses this profile to choose between wines that suit a dish equally well. AI writes a draft from your ratings, the wines you drank and your cellar. Correct it: what you write counts most.",
+        "placeholder": "E.g. I like elegant reds with fresh acidity, above all Pinot Noir. Too much oak is not for me.",
+        "create": "Create a draft",
+        "update": "Update with new ratings",
+        "unsaved": "Not saved yet.",
+        "noDraft": "No taste profile could be created."
+    },
     "claude": {
         "title": "Claude AI API",
         "description": "To use AI features like wine enrichment and food pairing recommendations, you can provide your own Claude API key.",

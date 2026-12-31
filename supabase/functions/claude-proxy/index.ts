@@ -12,6 +12,7 @@ import {
 } from "./foodPairing.ts"
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
 import { resolveClaudeApiKey } from "./resolveApiKey.ts"
+import { buildTasteProfilePrompt, parseTasteProfile, type TasteProfileRequest } from "./tasteProfile.ts"
 import { buildOfferPrompt, buildPictureQuestion, resolveOffer, type FindOfferRequest } from "./wineOffer.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
 
@@ -131,6 +132,7 @@ type ClaudeProxyRequest =
   | WineryEnrichmentRequest
   | OrderParseRequest
   | FindOfferRequest
+  | TasteProfileRequest
 
 Deno.serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req)
@@ -223,6 +225,11 @@ Deno.serve(async (req) => {
       })
     } else if (requestBody.type === "find-offer") {
       const result = await handleFindOffer(anthropic, requestBody)
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      })
+    } else if (requestBody.type === "taste-profile") {
+      const result = await handleTasteProfile(anthropic, requestBody)
       return new Response(JSON.stringify(result), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
@@ -419,6 +426,17 @@ Important guidelines:
   }
 
   return { enrichmentData }
+}
+
+async function handleTasteProfile(anthropic: Anthropic, request: TasteProfileRequest) {
+  const answer = await askClaude(anthropic, {
+    label: "taste-profile",
+    effort: "medium",
+    maxTokens: 8000,
+    content: buildTasteProfilePrompt(request),
+  })
+  const json = extractJsonBlock(answer)
+  return { profile: json ? parseTasteProfile(JSON.parse(json)) : null }
 }
 
 async function handleFindOffer(anthropic: Anthropic, request: FindOfferRequest) {

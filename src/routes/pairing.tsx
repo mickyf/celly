@@ -1,7 +1,8 @@
-import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, Navigate, useNavigate } from '@tanstack/react-router'
 import { AuthSplash } from '../components/AuthSplash'
 import type { User } from '@supabase/supabase-js'
 import {
+  Anchor,
   Container,
   Title,
   Text,
@@ -40,14 +41,12 @@ import { useWineries } from '../hooks/useWineries'
 import { useTranslation } from 'react-i18next'
 import { getWineTypeLabel, getWineTypeOptions, type WineType } from '../constants/wineTypes'
 import { selectPairableWines, toPairingWines } from '../lib/pairableWines'
-import {
-  addPairingEntry,
-  clearPairingHistory,
-  findCachedPairing,
-  loadPairingHistory,
-  savePairingHistory,
-  type PairingHistoryEntry,
-} from '../lib/pairingHistory'
+import { getPriceLevelLabel, PRICE_LEVELS, type PriceLevel } from '../constants/priceLevels'
+import { PairingRating } from '../components/PairingRating'
+import { useAddPairing, useDeletePairing, usePairings, useRatePairing } from '../hooks/usePairings'
+import { useTasteProfile } from '../hooks/useTasteProfile'
+import { findCachedPairing, type Pairing } from '../lib/pairingHistory'
+import { countNewRatings, RATINGS_FOR_UPDATE } from '../lib/tasteProfile'
 
 export const Route = createFileRoute('/pairing')({
   component: FoodPairing,
@@ -71,14 +70,23 @@ function FoodPairing() {
   const [authLoading, setAuthLoading] = useState(true)
   const [menu, setMenu] = useState('')
   const [wineTypes, setWineTypes] = useState<WineType[]>([])
-  const [history, setHistory] = useState<PairingHistoryEntry[]>(() => loadPairingHistory())
-  const [activeEntry, setActiveEntry] = useState<PairingHistoryEntry | null>(null)
+  const [priceLevels, setPriceLevels] = useState<PriceLevel[]>([])
+  const [activeId, setActiveId] = useState<string | null>(null)
+  // An answer that isn't in the history, because saving is under way or failed.
+  const [unsaved, setUnsaved] = useState<Pairing | null>(null)
   const [resultsFromCache, setResultsFromCache] = useState(false)
 
   const { data: wines, isLoading: winesLoading } = useWines()
   const { data: wineries, isLoading: wineriesLoading } = useWineries()
   const { data: tastingNotes, isLoading: notesLoading } = useTastingNotes()
+  const { data: history = [], isLoading: historyLoading } = usePairings()
+  const { profile, isLoading: profileLoading } = useTasteProfile()
   const pairingMutation = useFoodPairing()
+  const addPairing = useAddPairing()
+  const ratePairing = useRatePairing()
+  const deletePairing = useDeletePairing()
+
+  const activeEntry = history.find((entry) => entry.id === activeId) ?? unsaved
 
   const pairableWines = useMemo(
     () => selectPairableWines(wines ?? [], wineTypes),
@@ -92,56 +100,57 @@ function FoodPairing() {
     })
   }, [])
 
+  const show = (entry: Pairing | null, fromCache = false) => {
+    setActiveId(entry?.id ?? null)
+    setUnsaved(entry?.id === null ? entry : null)
+    setResultsFromCache(fromCache)
+  }
+
   const handleGetPairing = async (force = false) => {
-    const language = i18n.language as 'en' | 'de-CH'
-    const wineIds = pairableWines.map((w) => w.id)
+    const question = {
+      menu,
+      wineIds: pairableWines.map((w) => w.id),
+      wineTypes,
+      priceLevels,
+      language: i18n.language as 'en' | 'de-CH',
+    }
 
     if (!force) {
-      const cached = findCachedPairing(history, { menu, wineIds, wineTypes, language })
+      const cached = findCachedPairing(history, question)
       if (cached) {
-        setActiveEntry(cached)
-        setResultsFromCache(true)
+        show(cached, true)
         return
       }
     }
 
-    const result = await pairingMutation.mutateAsync({
-      menu,
-      wines: toPairingWines(pairableWines, wineries ?? [], tastingNotes ?? []),
-      wineTypes,
-      language,
-    })
-
-    const updated = addPairingEntry(history, {
-      menu,
-      wineIds,
-      wineTypes,
-      language,
-      recommendations: result.recommendations,
-      purchaseSuggestions: result.purchaseSuggestions,
-    })
-    setHistory(updated)
-    savePairingHistory(updated)
-    setActiveEntry(updated[0])
-    setResultsFromCache(false)
+    try {
+      const { recommendations, purchaseSuggestions = [] } = await pairingMutation.mutateAsync({
+        menu,
+        wines: toPairingWines(pairableWines, wineries ?? [], tastingNotes ?? []),
+        wineTypes,
+        priceLevels,
+        tasteProfile: profile?.text ?? null,
+        language: question.language,
+      })
+      const answer = { ...question, recommendations, purchaseSuggestions }
+      show({ ...answer, id: null, ratings: {}, createdAt: Date.now() })
+      show(await addPairing.mutateAsync(answer))
+    } catch {
+      // Handled in mutation onError. An answer that couldn't be saved stays visible.
+    }
   }
 
-  const handleReplay = (entry: PairingHistoryEntry) => {
+  const handleReplay = (entry: Pairing) => {
     setMenu(entry.menu)
-    setWineTypes(entry.wineTypes ?? [])
-    setActiveEntry(entry)
-    setResultsFromCache(false)
-  }
-
-  const handleClearHistory = () => {
-    clearPairingHistory()
-    setHistory([])
-    setActiveEntry(null)
-    setResultsFromCache(false)
+    setWineTypes(entry.wineTypes)
+    setPriceLevels(entry.priceLevels)
+    show(entry)
   }
 
   const recommendations = activeEntry?.recommendations ?? []
   const purchaseSuggestions = activeEntry?.purchaseSuggestions ?? []
+  const newRatings = countNewRatings(profile, history, tastingNotes ?? [])
+  const profileHint = !profile ? 'create' : newRatings >= RATINGS_FOR_UPDATE ? 'update' : null
   const canAsk = menu.trim() !== '' && !pairingMutation.isPending
 
   if (authLoading) {
@@ -152,7 +161,7 @@ function FoodPairing() {
     return <Navigate to="/login" />
   }
 
-  if (winesLoading || wineriesLoading || notesLoading) {
+  if (winesLoading || wineriesLoading || notesLoading || historyLoading || profileLoading) {
     return (
       <Center h={400}>
         <Loader size="lg" />
@@ -234,6 +243,25 @@ function FoodPairing() {
                 </Group>
               </Chip.Group>
             </Input.Wrapper>
+            <Input.Wrapper
+              label={t('pairing:form.priceLevel.label')}
+              description={t('pairing:form.priceLevel.description')}
+              labelElement="div"
+            >
+              <Chip.Group
+                multiple
+                value={priceLevels}
+                onChange={(value) => setPriceLevels(value as PriceLevel[])}
+              >
+                <Group gap="xs" mt="xs">
+                  {PRICE_LEVELS.map((level) => (
+                    <Chip key={level} value={level}>
+                      {getPriceLevelLabel(t, level)}
+                    </Chip>
+                  ))}
+                </Group>
+              </Chip.Group>
+            </Input.Wrapper>
             <Group gap="xs">
               <Button
                 leftSection={
@@ -268,6 +296,14 @@ function FoodPairing() {
             <Text size="sm" c="dimmed">
               {t('pairing:wineCount', { count: pairableWines.length })}
             </Text>
+            {profileHint && (
+              <Text size="sm" c="dimmed">
+                {t(`pairing:tasteProfile.${profileHint}`, { count: newRatings })}{' '}
+                <Anchor component={Link} to="/settings" size="sm">
+                  {t('pairing:tasteProfile.link')}
+                </Anchor>
+              </Text>
+            )}
           </Stack>
         </Paper>
 
@@ -338,6 +374,21 @@ function FoodPairing() {
                       {rec.explanation}
                     </Text>
                   </Paper>
+
+                  {activeEntry?.id && (
+                    <PairingRating
+                      key={activeEntry.id}
+                      rating={activeEntry.ratings[rec.wineId]}
+                      isLoading={ratePairing.isPending}
+                      onRate={(rating) =>
+                        ratePairing.mutate({
+                          pairing: { ...activeEntry, id: activeEntry.id! },
+                          wineId: rec.wineId,
+                          rating,
+                        })
+                      }
+                    />
+                  )}
                 </Stack>
               </Paper>
             ))}
@@ -366,7 +417,7 @@ function FoodPairing() {
               </Paper>
             )}
 
-            <Button variant="subtle" onClick={() => setActiveEntry(null)}>
+            <Button variant="subtle" onClick={() => show(null)}>
               {t('pairing:buttons.clearResults')}
             </Button>
           </Stack>
@@ -376,19 +427,9 @@ function FoodPairing() {
           <>
             <Divider />
             <Stack gap="sm">
-              <Group justify="space-between">
-                <Group gap="xs">
-                  <IconHistory size={20} />
-                  <Text fw={600}>{t('pairing:history.title')}</Text>
-                </Group>
-                <Button
-                  variant="subtle"
-                  size="xs"
-                  leftSection={<IconTrash size={14} />}
-                  onClick={handleClearHistory}
-                >
-                  {t('pairing:history.clearAll')}
-                </Button>
+              <Group gap="xs">
+                <IconHistory size={20} />
+                <Text fw={600}>{t('pairing:history.title')}</Text>
               </Group>
               <Stack gap="xs">
                 {history.map((entry) => (
@@ -408,14 +449,30 @@ function FoodPairing() {
                       <Text size="sm" lineClamp={1} style={{ flex: 1 }}>
                         {entry.menu}
                       </Text>
-                      {entry.wineTypes && entry.wineTypes.length > 0 && (
+                      {(entry.wineTypes.length > 0 || entry.priceLevels.length > 0) && (
                         <Text size="xs" c="dimmed" lineClamp={1}>
-                          {entry.wineTypes.map((type) => getWineTypeLabel(t, type)).join(', ')}
+                          {[
+                            ...entry.wineTypes.map((type) => getWineTypeLabel(t, type)),
+                            ...entry.priceLevels.map((level) => getPriceLevelLabel(t, level)),
+                          ].join(', ')}
                         </Text>
                       )}
                       <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
                         {formatRelativeTime(entry.createdAt, i18n.language)}
                       </Text>
+                      <ActionIcon
+                        variant="subtle"
+                        color="gray"
+                        size="sm"
+                        aria-label={t('pairing:history.delete')}
+                        disabled={deletePairing.isPending}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          if (entry.id) deletePairing.mutate(entry.id)
+                        }}
+                      >
+                        <IconTrash size={16} />
+                      </ActionIcon>
                     </Group>
                   </Paper>
                 ))}

@@ -12,6 +12,7 @@ interface TastingNoteFormProps {
   note?: TastingNote
   onSubmit: (values: TastingNoteFormValues) => void
   onCancel?: () => void
+  cancelLabel?: string
   isLoading?: boolean
 }
 
@@ -25,22 +26,22 @@ export function TastingNoteForm({
   note,
   onSubmit,
   onCancel,
+  cancelLabel,
   isLoading,
 }: TastingNoteFormProps) {
   const { t } = useTranslation(['wines', 'common'])
   const [now] = useState(() => new Date())
   const form = useForm<TastingNoteFormValues>({
     initialValues: {
-      rating: note?.rating || 3,
+      // No default: a rating nobody chose would distort the taste profile.
+      rating: note?.rating ?? 0,
       notes: note?.notes || '',
       tasted_at: note?.tasted_at ? note.tasted_at : now.toISOString(),
     },
     validate: {
       rating: (value) =>
         value >= 1 && value <= 5 ? null : t('wines:tastingNote.form.validation.ratingRange'),
-      notes: (value) => (value.trim().length > 0 ? null : t('wines:tastingNote.form.validation.notesRequired')),
     },
-
   })
 
   return (
@@ -70,7 +71,6 @@ export function TastingNoteForm({
           placeholder={t('wines:tastingNote.form.notesPlaceholder')}
           description={t('wines:tastingNote.form.notesDescription')}
           minRows={4}
-          required
           {...form.getInputProps('notes')}
         />
       </Stack>
@@ -90,7 +90,7 @@ export function TastingNoteForm({
       >
         {onCancel && (
           <Button variant="default" onClick={onCancel}>
-            {t('common:buttons.cancel')}
+            {cancelLabel ?? t('common:buttons.cancel')}
           </Button>
         )}
         <Button type="submit" loading={isLoading}>

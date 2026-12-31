@@ -1,9 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Suspense, type ComponentType } from 'react'
 
-const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }))
+const { mutateAsync, addPairing, remove } = vi.hoisted(() => ({
+  mutateAsync: vi.fn(),
+  addPairing: vi.fn(),
+  remove: vi.fn(),
+}))
 
 // The router plugin code-splits the page component, hence lazyRouteComponent.
 vi.mock('@tanstack/react-router', async () => {
@@ -13,6 +17,7 @@ vi.mock('@tanstack/react-router', async () => {
     lazyRouteComponent: (load: () => Promise<Record<string, ComponentType>>, name: string) =>
       lazy(async () => ({ default: (await load())[name] })),
     Navigate: () => null,
+    Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
     useNavigate: () => vi.fn(),
   }
 })
@@ -39,6 +44,40 @@ vi.mock('../hooks/useWines', () => {
 vi.mock('../hooks/useWineries', () => ({
   useWineries: () => ({ data: [], isLoading: false }),
 }))
+// Keeps the history in state, like the query cache does.
+vi.mock('../hooks/usePairings', async () => {
+  const { useSyncExternalStore } = await import('react')
+  let history: Array<{ id: string }> = []
+  const listeners = new Set<() => void>()
+  const set = (next: typeof history) => {
+    history = next
+    listeners.forEach((l) => l())
+  }
+  addPairing.mockImplementation(async (answer: object) => {
+    const saved = { ...answer, id: `p${history.length + 1}`, ratings: {}, createdAt: Date.now() }
+    set([saved, ...history])
+    return saved
+  })
+  remove.mockImplementation((id?: string) => set(id ? history.filter((p) => p.id !== id) : []))
+  return {
+    usePairings: () => ({
+      data: useSyncExternalStore(
+        (l) => {
+          listeners.add(l)
+          return () => listeners.delete(l)
+        },
+        () => history,
+      ),
+      isLoading: false,
+    }),
+    useAddPairing: () => ({ mutateAsync: addPairing }),
+    useRatePairing: () => ({ mutate: vi.fn(), isPending: false }),
+    useDeletePairing: () => ({ mutate: remove, isPending: false }),
+  }
+})
+vi.mock('../hooks/useTasteProfile', () => ({
+  useTasteProfile: () => ({ profile: { text: 'No oak', generatedAt: null }, isLoading: false }),
+}))
 vi.mock('../hooks/useTastingNotes', () => ({
   useTastingNotes: () => ({ data: [{ wine_id: 'red', rating: 5, notes: 'top' }], isLoading: false }),
 }))
@@ -56,7 +95,7 @@ const Page = () => (
 
 describe('/pairing wine type chips', () => {
   beforeEach(async () => {
-    window.localStorage.clear()
+    remove()
     mutateAsync.mockReset().mockResolvedValue({ recommendations: [] })
     await i18n.changeLanguage('en')
   })
@@ -68,7 +107,7 @@ describe('/pairing wine type chips', () => {
     const user = userEvent.setup()
     renderWithProviders(<Page />)
     await user.type(await screen.findByRole('textbox'), 'Steak')
-    expect(screen.getAllByRole('checkbox')).toHaveLength(6)
+    expect(screen.getAllByRole('checkbox')).toHaveLength(9)
     await user.click(ask())
     expect(askedIds()).toEqual(['red', 'white', 'untyped'])
   })
@@ -95,6 +134,50 @@ describe('/pairing wine type chips', () => {
     await user.click(ask())
     expect(mutateAsync.mock.calls[0][0]).toMatchObject({ wines: [], wineTypes: ['port'] })
     expect(await screen.findByText('Tawny Port')).toBeInTheDocument()
+  })
+
+  it('sends all selected price levels and the taste profile', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />)
+    await user.type(await screen.findByRole('textbox'), 'Steak')
+    await user.click(screen.getByRole('checkbox', { name: /elevated/i }))
+    await user.click(screen.getByRole('checkbox', { name: /special occasion/i }))
+    await user.click(ask())
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ priceLevels: ['elevated', 'special'], tasteProfile: 'No oak' })
+  })
+
+  it('reuses a fresh answer instead of paying twice', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />)
+    await user.type(await screen.findByRole('textbox'), 'Steak')
+    await user.click(ask())
+    await screen.findByText('Steak', { selector: 'p' })
+    await user.click(ask())
+    expect(mutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows an answer that could not be saved, without rating', async () => {
+    mutateAsync.mockResolvedValue({
+      recommendations: [
+        { wineId: 'red', wineName: 'Alpberg', vintage: 2019, grapes: [], rank: 1, pairingScore: 90, explanation: 'x' },
+      ],
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<Page />)
+    await user.type(await screen.findByRole('textbox'), 'Steak')
+    addPairing.mockRejectedValueOnce(new Error('offline'))
+    await user.click(ask())
+    expect(await screen.findByText('Alpberg (2019)')).toBeInTheDocument()
+    expect(screen.queryByText('Good suggestion?')).not.toBeInTheDocument()
+  })
+
+  it('deletes a single entry without opening it', async () => {
+    const user = userEvent.setup()
+    renderWithProviders(<Page />)
+    await user.type(await screen.findByRole('textbox'), 'Steak')
+    await user.click(ask())
+    await user.click(await screen.findByRole('button', { name: 'Delete pairing' }))
+    await waitFor(() => expect(screen.queryByText('Steak', { selector: 'p' })).not.toBeInTheDocument())
   })
 
   it('restores the selection when a past pairing is replayed', async () => {

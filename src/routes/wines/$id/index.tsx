@@ -55,6 +55,7 @@ import { useWinePhotoUrl } from '../../../hooks/useWinePhotoUrl'
 import { RouteError } from '../../../components/RouteError'
 import { useDisclosure } from '@mantine/hooks'
 import { TastingNoteForm, type TastingNoteFormValues } from '../../../components/TastingNoteForm'
+import { RateWineModal } from '../../../components/RateWineModal'
 import { TastingNoteCard } from '../../../components/TastingNoteCard'
 import { StockMovementForm, type StockMovementFormValues } from '../../../components/StockMovementForm'
 import { StockMovementHistory } from '../../../components/StockMovementHistory'
@@ -145,6 +146,7 @@ function WineDetail() {
   const [deleteNoteId, setDeleteNoteId] = useState<string | null>(null)
   const [deleteNoteOpened, { open: openDeleteNote, close: closeDeleteNote }] =
     useDisclosure(false)
+  const [askRating, setAskRating] = useState(false)
   const [editingNote, setEditingNote] = useState<TastingNote | null>(null)
   const [mergeOpened, { open: openMerge, close: closeMerge }] = useDisclosure(false)
   const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
@@ -192,7 +194,7 @@ function WineDetail() {
       wine_id: id,
       user_id: '', // will be replaced later
       rating: values.rating,
-      notes: values.notes,
+      notes: values.notes.trim() || null,
       tasted_at: values.tasted_at,
     })
     closeNoteModal()
@@ -205,7 +207,7 @@ function WineDetail() {
     await updateNote.mutateAsync({
       id: editingNote.id,
       rating: values.rating,
-      notes: values.notes,
+      notes: values.notes.trim() || null,
       tasted_at: values.tasted_at,
     })
     closeNoteModal()
@@ -245,6 +247,7 @@ function WineDetail() {
       movement_date: values.movement_date,
     })
     closeStockModal()
+    if (values.movement_type === 'out') setAskRating(true)
   }
 
   const handleQuickStockChange = (movement_type: 'in' | 'out') => {
@@ -255,6 +258,10 @@ function WineDetail() {
       quantity: 1,
       movement_date: new Date().toISOString(),
       notes: null,
+    }, {
+      onSuccess: () => {
+        if (movement_type === 'out') setAskRating(true)
+      },
     })
   }
 
@@ -702,6 +709,8 @@ function WineDetail() {
           </div>
         </Stack>
       </Container>
+
+      <RateWineModal wine={askRating ? wine : null} onClose={() => setAskRating(false)} />
 
       {/* Delete Wine Modal */}
       <Modal

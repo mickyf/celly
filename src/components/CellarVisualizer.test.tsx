@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { act, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 
@@ -14,6 +14,10 @@ vi.mock('../hooks/useWineLocations', () => ({
 
 vi.mock('../hooks/useStockMovements', () => ({
   useAddStockMovement: () => ({ mutate: addStockMovementMutate, isPending: false }),
+}))
+
+vi.mock('../hooks/useTastingNotes', () => ({
+  useAddTastingNote: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }))
 
 vi.mock('@tanstack/react-router', () => ({
@@ -43,6 +47,23 @@ const slot = (overrides: Partial<SlotWithWine>): SlotWithWine =>
   }) as SlotWithWine
 
 describe('CellarVisualizer', () => {
+  it('asks how the wine was once the bottle is booked out', async () => {
+    const user = userEvent.setup()
+    const { container } = renderWithProviders(
+      <CellarVisualizer
+        cellarId="c-1"
+        slots={[slot({ wine_id: 'w-1', wine: { id: 'w-1', name: 'Alpberg', vintage: 2019, grapes: [] } as never })]}
+        onAddShelf={vi.fn()}
+        onSlotClick={vi.fn()}
+      />,
+    )
+    await user.click(container.querySelector('.tabler-icon-bottle')!)
+    await user.click(await screen.findByRole('button', { name: /drink/i, hidden: true }))
+    expect(screen.queryByText('How was the wine?')).not.toBeInTheDocument()
+    act(() => addStockMovementMutate.mock.calls[0][1].onSuccess())
+    expect(await screen.findByText('How was the wine?')).toBeInTheDocument()
+  })
+
   it('renders the empty state and an add-shelf button when there are no shelves', async () => {
     const user = userEvent.setup()
     const onAddShelf = vi.fn()

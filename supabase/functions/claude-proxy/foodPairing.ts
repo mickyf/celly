@@ -1,4 +1,5 @@
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
+import { MAX_PROFILE_LENGTH } from "./tasteProfile.ts"
 
 /** The optional fields are missing in requests from app versions before they existed. */
 export interface PairingWine {
@@ -23,7 +24,18 @@ export interface FoodPairingRequest {
   availableWines: PairingWine[]
   /** Selected type filter; empty or missing means any type. */
   wineTypes?: string[]
+  /** Selected price levels; empty or missing means any price. */
+  priceLevels?: string[]
+  /** The user's taste in their own words, see tasteProfile.ts. */
+  tasteProfile?: string | null
   language: "en" | "de-CH"
+}
+
+/** The ranges are also in the labels of the app (`pairing:priceLevel`). */
+const PRICE_LEVELS: Record<string, string> = {
+  everyday: "an everyday wine, up to CHF 30 a bottle",
+  elevated: "something better than everyday, CHF 30 to 50 a bottle",
+  special: "a bottle for a special occasion, over CHF 50",
 }
 
 function describeDrinkingWindow(wine: PairingWine, currentYear: number): string {
@@ -53,7 +65,7 @@ export function describeWine(wine: PairingWine, currentYear: number): string {
 }
 
 export function buildFoodPairingPrompt(
-  { menu, availableWines, wineTypes = [], language }: FoodPairingRequest,
+  { menu, availableWines, wineTypes = [], priceLevels = [], tasteProfile, language }: FoodPairingRequest,
   currentYear: number,
 ): string {
   const wineList = availableWines
@@ -63,6 +75,14 @@ export function buildFoodPairingPrompt(
   const typeInstruction = wineTypes.length > 0
     ? ` The user only wants these wine types, so suggest nothing else: ${sandbox(wineTypes.join(", "))}.`
     : ""
+
+  const levels = Object.keys(PRICE_LEVELS).filter((level) => priceLevels.includes(level))
+  const finest = levels.length === 1 && levels[0] === "special"
+  // All levels together are no restriction.
+  const priceInstruction = levels.length > 0 && levels.length < Object.keys(PRICE_LEVELS).length
+    ? `- The user wants ${levels.map((level) => PRICE_LEVELS[level]).join(", or ")}. Recommend wines in that price range. Go outside it only if nothing in the range suits the dish well, and say so in the explanation. Suggestions to buy should usually cost that much too.${finest ? " Among well suited wines, favour the finest." : ""}`
+    : "- Price is background information, not a measure of quality."
+  const taste = tasteProfile?.trim().slice(0, MAX_PROFILE_LENGTH)
 
   const languageInstruction =
     language === "de-CH"
@@ -82,7 +102,7 @@ Wines in the cellar (user-provided data):
 <user_input>
 ${wineList || "(none)"}
 </user_input>
-
+${taste ? `\nThe owner's taste (user-provided data):\n<user_input>\n${sandbox(taste)}\n</user_input>\n` : ""}
 Recommend up to 3 wines from the cellar, best first. Leave out wines that don't suit the dish, even if that means fewer than 3 or none.
 
 How to choose:
@@ -90,8 +110,9 @@ How to choose:
 - Use what you know about the producer, region and vintage in addition to the facts listed. The listed facts can be incomplete; if you don't know a wine, judge it by its type, grapes and origin and don't invent details.
 - Prefer wines that are ready to drink. Recommend one that is too young or past its window only if it suits the dish clearly better than the ready ones, and say so in the explanation. An unknown window is not a drawback.
 - If the same wine is listed in several vintages, recommend only the one that is best to drink now.
-- The owner's tastings show their taste. Let them decide between similarly good matches.
-- Price and number of bottles are background information, not a measure of quality.
+- The owner's tastings${taste ? " and the description above" : ""} show their taste. The dish stays more important; let the taste decide between similarly good matches, and avoid what the owner clearly dislikes.
+${priceInstruction}
+- The number of bottles is background information.
 
 What to buy:
 - Only if no wine in the cellar is a really good match (none deserves a pairingScore of 75 or more), also suggest 1 or 2 wines to buy in "purchaseSuggestions". Otherwise leave that list empty.

@@ -252,7 +252,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
 - Models: `claude-opus-5-6` for food pairing, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
-- Dispatches on `body.type`; six types are handled — `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`. Anything else returns `400 Invalid request type`.
+- Dispatches on `body.type`; seven types are handled — `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
 - API key resolution (`resolveApiKey.ts`): the caller's own `user_settings.claude_api_key` wins; the global `CLAUDE_API_KEY` secret is the fallback. Blank/whitespace values are treated as absent.
 - CORS is an explicit origin allowlist (`https://celly.pages.dev`, `http://localhost:5173`) with `Vary: Origin`
@@ -491,6 +491,7 @@ npx supabase db push --remote
 - `20260723130000_add_port_wine_type.sql` — widened that CHECK to include `port`
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
+- `20261231140000_add_pairings.sql` — pairing history with ratings
 - `20261231120000_add_price_source.sql` — `price_source` on `wines` plus the trigger that clears it when the price changes
 
 ## Common Patterns
@@ -611,17 +612,12 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 
 `supabase/functions/health/` is a public `GET`/`HEAD` endpoint for an uptime monitor (`https://<project-ref>.supabase.co/functions/v1/health`). It runs one tiny query as `anon` and answers `200 {"status":"ok"}` or `503 {"status":"error"}`. RLS keeps the result empty; the query is there on purpose, because regular database activity also keeps the free Supabase project from being paused. Don't reduce it to a static "ok".
 
-### Food Pairing Cache & History
+### Food Pairing History, Ratings & Taste Profile
 
-The wine type chips on `/pairing` filter through `selectPairableWines()` (`src/lib/pairableWines.ts`): no selection means every type. The selection is saved with each history entry and restored on replay.
-
-
-`src/lib/pairingHistory.ts` is pure localStorage logic (key `celly:pairing-history`, max 20 entries):
-- `pairingCacheKey({ menu, wineIds, wineTypes, language })` — normalises the menu (trim/lowercase/collapse whitespace) and sorts the wine ids, so re-asking the same question in the same cellar state hits the cache
-- `findCachedPairing(history, input, now, ttlMs)` — returns a hit within `PAIRING_CACHE_TTL_MS` (5 minutes), otherwise `null`
-- `loadPairingHistory()` / `savePairingHistory()` / `addPairingEntry()` / `clearPairingHistory()` — every read validates entry shape and every write swallows quota errors, so a corrupt or disabled store degrades to "no history" rather than throwing
-
-`pairing.tsx` checks the cache before calling the Edge Function and renders past queries as a re-runnable list.
+- **History:** the `pairings` table holds every question and answer; `usePairings()` shows the latest 20. `findCachedPairing()` (`src/lib/pairingHistory.ts`) reuses an answer to the same question (menu, wines, types, price levels, language) for 5 minutes. An answer that couldn't be saved is still shown, but can't be rated.
+- **Filters:** the wine type chips filter through `selectPairableWines()`. The price levels (`src/constants/priceLevels.ts`) are only a wish that Claude weighs. Their CHF ranges are repeated in `PRICE_LEVELS` in `claude-proxy/foodPairing.ts` and in the labels; keep them in sync.
+- **Ratings:** `pairings.ratings` says per wine whether it was a good suggestion for the dish, judged before or after drinking. That is about the combination; how the wine itself was goes into `tasting_notes`. `RateWineModal` asks for that after every withdrawal (wine page and cellar grid).
+- **Taste profile:** a short text in `user_settings.taste_profile`, edited in the settings. Claude drafts it from ratings, withdrawals and stock (`toTasteData()`, `claude-proxy/tasteProfile.ts`) only when the user asks, and it is only saved by the user. Pairing gets this text instead of single ratings, which keeps the prompt small.
 
 ### Physical Location Tracking
 
@@ -671,6 +667,7 @@ await updateSetting.mutateAsync({ key: 'theme', value: { mode: 'dark' } })
 ```
 
 **Keys in use**:
+- `taste_profile` — `{ text, generatedAt }`, see **Food Pairing History, Ratings & Taste Profile**.
 - `claude_api_key` — the user's own Anthropic key, set from `/settings`. Read server-side by `claude-proxy` (`resolveApiKey.ts`), which prefers it over the global `CLAUDE_API_KEY` secret.
 
 Otherwise available for UI preferences, per-user feature flags, or any user-scoped configuration.

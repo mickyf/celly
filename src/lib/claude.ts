@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react'
 import type { WineType } from '../constants/wineTypes'
+import type { PriceLevel } from '../constants/priceLevels'
 import type { PairingWine } from './pairableWines'
 import type { PriceSource } from './priceSource'
 import { supabase } from './supabase'
@@ -70,6 +71,8 @@ interface FoodPairingRequest {
   menu: string
   availableWines: PairingWine[]
   wineTypes: WineType[]
+  priceLevels: PriceLevel[]
+  tasteProfile: string | null
   language: 'en' | 'de-CH'
 }
 
@@ -149,8 +152,18 @@ interface FindOfferRequest {
   language: 'en' | 'de-CH'
 }
 
+interface TasteProfileRequest {
+  type: 'taste-profile'
+  currentProfile: string | null
+  drunk: string[]
+  cellar: string[]
+  tastings: string[]
+  pairingRatings: string[]
+  language: 'en' | 'de-CH'
+}
+
 async function callClaudeProxy<T>(
-  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest
+  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest | TasteProfileRequest
 ): Promise<T> {
   // Use Supabase's built-in functions.invoke() method
   // This automatically includes the auth token from the current session
@@ -170,12 +183,12 @@ async function callClaudeProxy<T>(
   return data as T
 }
 
-export async function getFoodPairing(
-  menu: string,
-  availableWines: PairingWine[],
-  wineTypes: WineType[],
-  language: 'en' | 'de-CH' = 'de-CH'
-): Promise<PairingResponse> {
+export async function getFoodPairing({
+  menu,
+  availableWines,
+  language,
+  ...preferences
+}: Omit<FoodPairingRequest, 'type'>): Promise<PairingResponse> {
   // Start Sentry span for performance tracking
   return Sentry.startSpan(
     {
@@ -206,8 +219,8 @@ export async function getFoodPairing(
           type: 'food-pairing',
           menu,
           availableWines,
-          wineTypes,
           language,
+          ...preferences,
         }
 
         const result = await callClaudeProxy<PairingResponse>(request)
@@ -502,6 +515,22 @@ export async function findWineOffer(request: Omit<FindOfferRequest, 'type'>): Pr
   return Sentry.startSpan(
     { name: 'claude.findWineOffer', op: 'ai.request', attributes: { 'ai.model': CLAUDE_MODEL } },
     () => callClaudeProxy<WineOffer>({ type: 'find-offer', ...request }),
+  )
+}
+
+/** Returns null if there was nothing to go on. */
+export async function generateTasteProfile(
+  request: Omit<TasteProfileRequest, 'type'>,
+): Promise<string | null> {
+  return Sentry.startSpan(
+    { name: 'claude.generateTasteProfile', op: 'ai.request', attributes: { 'ai.model': CLAUDE_MODEL } },
+    async () => {
+      const { profile } = await callClaudeProxy<{ profile: string | null }>({
+        type: 'taste-profile',
+        ...request,
+      })
+      return profile
+    },
   )
 }
 

@@ -247,8 +247,7 @@
       "notesPlaceholder": "Beschreiben Sie Aroma, Geschmack, Körper, Abgang des Weins...",
       "notesDescription": "Teilen Sie Ihre Eindrücke und Beobachtungen",
       "validation": {
-        "ratingRange": "Bewertung muss zwischen 1 und 5 liegen",
-        "notesRequired": "Notizen sind erforderlich"
+        "ratingRange": "Bewertung muss zwischen 1 und 5 liegen"
       },
       "buttons": {
         "addNote": "Notiz hinzufügen",
@@ -471,5 +470,9 @@
     "button": "Herkunft des Preises",
     "found": "Gefunden auf",
     "verified": "auf der Seite bestätigt"
+  },
+  "rateWine": {
+    "title": "Wie war der Wein?",
+    "skip": "Überspringen"
   }
 }

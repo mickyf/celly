@@ -18,6 +18,7 @@ import { useTranslation } from 'react-i18next'
 import { useMemo, useState } from 'react'
 import { useDisclosure } from '@mantine/hooks'
 import { useDeleteShelf, useUnplaceWine, type SlotWithWine } from '../hooks/useWineLocations'
+import { RateWineModal } from './RateWineModal'
 import { useAddStockMovement } from '../hooks/useStockMovements'
 
 interface CellarVisualizerProps {
@@ -37,10 +38,12 @@ export function CellarVisualizer({ cellarId, slots, onAddShelf, onSlotClick, onE
     const unplaceWine = useUnplaceWine()
     const addStockMovement = useAddStockMovement()
     const [confirmOpened, { open: openConfirm, close: closeConfirm }] = useDisclosure(false)
+    const [wineToRate, setWineToRate] = useState<SlotWithWine['wine']>(null)
     const [shelfToDelete, setShelfToDelete] = useState<number | null>(null)
 
     const handleDrink = (slot: SlotWithWine) => {
         if (!slot.wine_id) return
+        const { wine } = slot
         addStockMovement.mutate({
             wine_id: slot.wine_id,
             user_id: '',
@@ -48,7 +51,7 @@ export function CellarVisualizer({ cellarId, slots, onAddShelf, onSlotClick, onE
             quantity: 1,
             movement_date: new Date().toISOString().slice(0, 10),
             notes: null,
-        })
+        }, { onSuccess: () => setWineToRate(wine) })
         unplaceWine.mutate({ slotId: slot.id })
     }
 
@@ -109,6 +112,7 @@ export function CellarVisualizer({ cellarId, slots, onAddShelf, onSlotClick, onE
 
     return (
         <>
+        <RateWineModal wine={wineToRate} onClose={() => setWineToRate(null)} />
         <Modal
             opened={confirmOpened}
             onClose={closeConfirm}

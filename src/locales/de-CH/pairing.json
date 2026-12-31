@@ -8,6 +8,10 @@
     "wineTypes": {
       "label": "Welche Weine?",
       "description": "Ohne Auswahl werden alle Typen berücksichtigt"
+    },
+    "priceLevel": {
+      "label": "Was darf er kosten?",
+      "description": "Ein Wunsch, kein Filter. Ohne Auswahl spielt der Preis keine Rolle"
     }
   },
   "buttons": {
@@ -23,7 +27,7 @@
   },
   "history": {
     "title": "Letzte Pairings",
-    "clearAll": "Alle löschen"
+    "delete": "Pairing löschen"
   },
   "emptyState": {
     "title": "Keine Weine im Keller",
@@ -40,5 +44,23 @@
     "rank": "#{{rank}} Empfehlung",
     "match": "{{score}}% Übereinstimmung",
     "whyLabel": "Warum dieses Pairing funktioniert:"
+  },
+  "priceLevel": {
+    "everyday": "Alltag (bis CHF 30)",
+    "elevated": "Gehoben (CHF 30–50)",
+    "special": "Besonderer Anlass (über CHF 50)"
+  },
+  "rating": {
+    "question": "Guter Vorschlag?",
+    "yes": "Ja",
+    "no": "Nein",
+    "note": "Bemerkung",
+    "notePlaceholder": "Warum? (optional), z.B. zu schwer zum Fisch"
+  },
+  "tasteProfile": {
+    "create": "Mit einem Geschmacksprofil passen die Vorschläge besser zu Ihnen.",
+    "update_one": "Seit der letzten Aktualisierung Ihres Geschmacksprofils gibt es {{count}} neue Bewertung.",
+    "update_other": "Seit der letzten Aktualisierung Ihres Geschmacksprofils gibt es {{count}} neue Bewertungen.",
+    "link": "Zum Geschmacksprofil"
   }
 }

@@ -43,9 +43,12 @@ beforeEach(() => {
 })
 
 describe('useTastingNotes', () => {
-  it('is disabled until a wineId is provided', () => {
+  it('loads the notes of all wines without a wineId', async () => {
+    const builder = makeQueryBuilder({ data: [{ id: 'n-1' }], error: null })
+    mockClient.setTable('tasting_notes', builder)
     const { result } = renderHookWithProviders(() => useTastingNotes())
-    expect(result.current.fetchStatus).toBe('idle')
+    await waitFor(() => expect(result.current.data).toHaveLength(1))
+    expect(builder.eq).not.toHaveBeenCalled()
   })
 
   it('filters by wineId when provided', async () => {

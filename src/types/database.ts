@@ -63,6 +63,48 @@ export type Database = {
         }
         Relationships: []
       }
+      pairings: {
+        Row: {
+          created_at: string
+          id: string
+          language: string
+          menu: string
+          price_levels: string[]
+          purchase_suggestions: Json
+          ratings: Json
+          recommendations: Json
+          user_id: string
+          wine_ids: string[]
+          wine_types: string[]
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          language: string
+          menu: string
+          price_levels?: string[]
+          purchase_suggestions?: Json
+          ratings?: Json
+          recommendations?: Json
+          user_id: string
+          wine_ids?: string[]
+          wine_types?: string[]
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          language?: string
+          menu?: string
+          price_levels?: string[]
+          purchase_suggestions?: Json
+          ratings?: Json
+          recommendations?: Json
+          user_id?: string
+          wine_ids?: string[]
+          wine_types?: string[]
+        }
+        Relationships: []
+      }
       stock_movements: {
         Row: {
           created_at: string | null

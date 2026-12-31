@@ -8,6 +8,10 @@
     "wineTypes": {
       "label": "Which wines?",
       "description": "Without a selection, all types are considered"
+    },
+    "priceLevel": {
+      "label": "What may it cost?",
+      "description": "A wish, not a filter. Without a selection, price plays no role"
     }
   },
   "buttons": {
@@ -23,7 +27,7 @@
   },
   "history": {
     "title": "Recent pairings",
-    "clearAll": "Clear all"
+    "delete": "Delete pairing"
   },
   "emptyState": {
     "title": "No wines in cellar",
@@ -40,5 +44,23 @@
     "rank": "#{{rank}} Recommendation",
     "match": "{{score}}% Match",
     "whyLabel": "Why this pairing works:"
+  },
+  "priceLevel": {
+    "everyday": "Everyday (up to CHF 30)",
+    "elevated": "Elevated (CHF 30–50)",
+    "special": "Special occasion (over CHF 50)"
+  },
+  "rating": {
+    "question": "Good suggestion?",
+    "yes": "Yes",
+    "no": "No",
+    "note": "Remark",
+    "notePlaceholder": "Why? (optional), e.g. too heavy for the fish"
+  },
+  "tasteProfile": {
+    "create": "With a taste profile, the suggestions fit you better.",
+    "update_one": "There is {{count}} new rating since your taste profile was last updated.",
+    "update_other": "There are {{count}} new ratings since your taste profile was last updated.",
+    "link": "Go to the taste profile"
   }
 }

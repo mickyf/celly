@@ -1,22 +1,29 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithProviders } from '../test/renderWithProviders'
 import { TastingNoteForm } from './TastingNoteForm'
 
+// Mantine's stars react to the keyboard and their label, not to a click on the hidden radio.
+const pickStars = (stars: number) =>
+  fireEvent.keyDown(screen.getByRole('radio', { name: String(stars) }), { key: ' ' })
+
 describe('TastingNoteForm', () => {
-  it('blocks submit on whitespace-only notes via Mantine validation', async () => {
+  it('requires a rating but no notes', async () => {
     const user = userEvent.setup()
     const onSubmit = vi.fn()
 
     renderWithProviders(<TastingNoteForm wineId="w-1" onSubmit={onSubmit} />)
 
-    // Type spaces to bypass HTML5 `required` and exercise Mantine's trim check.
-    await user.type(screen.getByRole('textbox'), '   ')
     await user.click(screen.getByRole('button', { name: /add/i }))
 
     expect(onSubmit).not.toHaveBeenCalled()
-    expect(screen.getByText(/notes are required/i)).toBeInTheDocument()
+    expect(screen.getByText(/rating must be/i)).toBeInTheDocument()
+
+    pickStars(4)
+    await user.click(screen.getByRole('button', { name: /add/i }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ rating: 4, notes: '' })
   })
 
   it('submits values when filled in', async () => {
@@ -25,13 +32,14 @@ describe('TastingNoteForm', () => {
 
     renderWithProviders(<TastingNoteForm wineId="w-1" onSubmit={onSubmit} />)
 
+    pickStars(3)
     await user.type(screen.getByRole('textbox'), 'Earthy with a long finish')
     await user.click(screen.getByRole('button', { name: /add/i }))
 
     await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
     const values = onSubmit.mock.calls[0][0]
     expect(values.notes).toBe('Earthy with a long finish')
-    expect(values.rating).toBe(3) // initial default
+    expect(values.rating).toBe(3)
     expect(typeof values.tasted_at).toBe('string')
   })
 

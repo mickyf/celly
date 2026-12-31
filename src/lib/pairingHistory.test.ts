@@ -1,141 +1,79 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import type { Tables } from '../types/database'
 import {
-  pairingCacheKey,
-  addPairingEntry,
   findCachedPairing,
-  loadPairingHistory,
-  savePairingHistory,
-  clearPairingHistory,
   PAIRING_CACHE_TTL_MS,
-  type PairingHistoryEntry,
+  pairingCacheKey,
+  pairingFromRow,
+  type PairingQuestion,
 } from './pairingHistory'
 
-const baseEntry: Omit<PairingHistoryEntry, 'id' | 'createdAt'> = {
-  menu: '  Grilled steak ',
-  wineIds: ['w-2', 'w-1'],
+const question: PairingQuestion = {
+  menu: 'Grilled steak',
+  wineIds: ['a', 'b'],
+  wineTypes: ['red', 'port'],
+  priceLevels: ['everyday', 'special'],
+  language: 'en',
+}
+
+const row: Omit<Tables<'pairings'>, 'user_id'> = {
+  id: 'p1',
+  menu: 'Grilled steak',
+  wine_ids: ['b', 'a'],
+  wine_types: ['port', 'red'],
+  price_levels: ['special', 'everyday'],
   language: 'en',
   recommendations: [],
+  purchase_suggestions: [],
+  ratings: {},
+  created_at: '2026-12-31T10:00:00+00:00',
 }
 
 describe('pairingCacheKey', () => {
-  it('normalizes menu casing and whitespace', () => {
-    expect(pairingCacheKey({ menu: '  Grilled\tSTEAK\n', wineIds: ['a'], language: 'en' })).toBe(
-      pairingCacheKey({ menu: 'grilled steak', wineIds: ['a'], language: 'en' }),
-    )
+  it('ignores spacing, casing and order', () => {
+    expect(
+      pairingCacheKey({
+        ...question,
+        menu: '  grilled\tSTEAK\n',
+        wineIds: ['b', 'a'],
+        wineTypes: ['port', 'red'],
+        priceLevels: ['special', 'everyday'],
+      }),
+    ).toBe(pairingCacheKey(question))
   })
 
-  it('is order-independent for wineIds', () => {
-    expect(pairingCacheKey({ menu: 'x', wineIds: ['b', 'a'], language: 'en' })).toBe(
-      pairingCacheKey({ menu: 'x', wineIds: ['a', 'b'], language: 'en' }),
-    )
-  })
-
-  it('differs by selected wine types, in any order', () => {
-    const key = (wineTypes?: ('red' | 'port')[]) =>
-      pairingCacheKey({ menu: 'x', wineIds: [], wineTypes, language: 'en' })
-    expect(key(['red'])).not.toBe(key())
-    expect(key(['red', 'port'])).toBe(key(['port', 'red']))
-  })
-
-  it('differs by language', () => {
-    expect(pairingCacheKey({ menu: 'x', wineIds: ['a'], language: 'en' })).not.toBe(
-      pairingCacheKey({ menu: 'x', wineIds: ['a'], language: 'de-CH' }),
-    )
-  })
-})
-
-describe('addPairingEntry', () => {
-  it('prepends a new entry with id + createdAt', () => {
-    const out = addPairingEntry([], baseEntry, 1000)
-    expect(out).toHaveLength(1)
-    expect(out[0].createdAt).toBe(1000)
-    expect(out[0].id).toMatch(/^1000-/)
-  })
-
-  it('caps history to 20 entries', () => {
-    let history: PairingHistoryEntry[] = []
-    for (let i = 0; i < 25; i++) {
-      history = addPairingEntry(history, { ...baseEntry, menu: `m-${i}` }, i)
-    }
-    expect(history).toHaveLength(20)
-    expect(history[0].menu).toBe('m-24')
-    expect(history.at(-1)?.menu).toBe('m-5')
+  it.each<Partial<PairingQuestion>>([
+    { menu: 'Fish' },
+    { wineIds: ['a'] },
+    { wineTypes: ['red'] },
+    { priceLevels: ['special'] },
+    { language: 'de-CH' },
+  ])('differs for %j', (change) => {
+    expect(pairingCacheKey({ ...question, ...change })).not.toBe(pairingCacheKey(question))
   })
 })
 
 describe('findCachedPairing', () => {
-  it('returns a matching entry within TTL', () => {
-    const history = addPairingEntry([], baseEntry, 0)
-    const hit = findCachedPairing(
-      history,
-      { menu: 'Grilled steak', wineIds: ['w-1', 'w-2'], language: 'en' },
-      PAIRING_CACHE_TTL_MS - 1,
-    )
-    expect(hit).not.toBeNull()
-  })
+  const asked = Date.parse(row.created_at)
 
-  it('returns null when TTL is exceeded', () => {
-    const history = addPairingEntry([], baseEntry, 0)
-    const miss = findCachedPairing(
-      history,
-      { menu: 'Grilled steak', wineIds: ['w-1', 'w-2'], language: 'en' },
-      PAIRING_CACHE_TTL_MS + 1,
-    )
-    expect(miss).toBeNull()
-  })
-
-  it('returns null when wineIds differ', () => {
-    const history = addPairingEntry([], baseEntry, 0)
-    const miss = findCachedPairing(
-      history,
-      { menu: 'Grilled steak', wineIds: ['w-1'], language: 'en' },
-      0,
-    )
-    expect(miss).toBeNull()
+  it('returns the same question only while it is fresh', () => {
+    const history = [pairingFromRow(row)]
+    expect(findCachedPairing(history, question, asked + PAIRING_CACHE_TTL_MS - 1)?.id).toBe('p1')
+    expect(findCachedPairing(history, question, asked + PAIRING_CACHE_TTL_MS)).toBeNull()
+    expect(findCachedPairing(history, { ...question, menu: 'Fish' }, asked)).toBeNull()
   })
 })
 
-describe('localStorage round-trip', () => {
-  beforeEach(() => {
-    window.localStorage.clear()
-  })
-
-  it('persists and reloads entries', () => {
-    const history = addPairingEntry([], baseEntry, 0)
-    savePairingHistory(history)
-    expect(loadPairingHistory()).toEqual(history)
-  })
-
-  it('returns [] for empty / corrupt storage', () => {
-    expect(loadPairingHistory()).toEqual([])
-    window.localStorage.setItem('celly:pairing-history', 'not-json')
-    expect(loadPairingHistory()).toEqual([])
-    window.localStorage.setItem('celly:pairing-history', JSON.stringify([{ id: 'bad' }]))
-    expect(loadPairingHistory()).toEqual([])
-  })
-
-  it('keeps the wine type filter and still loads entries saved without one', () => {
-    const history = addPairingEntry(
-      addPairingEntry([], baseEntry, 0),
-      { ...baseEntry, wineTypes: ['red', 'port'] },
-      1,
-    )
-    savePairingHistory(history)
-    expect(loadPairingHistory().map((e) => e.wineTypes)).toEqual([['red', 'port'], undefined])
-  })
-
-  it('drops entries with an unknown wine type', () => {
-    const [entry] = addPairingEntry([], baseEntry, 0)
-    window.localStorage.setItem(
-      'celly:pairing-history',
-      JSON.stringify([{ ...entry, wineTypes: ['beer'] }]),
-    )
-    expect(loadPairingHistory()).toEqual([])
-  })
-
-  it('clears storage', () => {
-    savePairingHistory(addPairingEntry([], baseEntry, 0))
-    clearPairingHistory()
-    expect(loadPairingHistory()).toEqual([])
+describe('pairingFromRow', () => {
+  it('drops unknown filters and malformed ratings', () => {
+    const pairing = pairingFromRow({
+      ...row,
+      wine_types: ['red', 'orange'],
+      price_levels: ['special', 'luxury'],
+      ratings: { a: { fits: false, note: 'too heavy', ratedAt: 'x' }, b: { fits: 'yes' }, c: null },
+    })
+    expect(pairing.wineTypes).toEqual(['red'])
+    expect(pairing.priceLevels).toEqual(['special'])
+    expect(pairing.ratings).toEqual({ a: { fits: false, note: 'too heavy', ratedAt: 'x' } })
   })
 })

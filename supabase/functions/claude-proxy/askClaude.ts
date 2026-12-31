@@ -37,6 +37,7 @@ export async function askClaude(anthropic: Client, options: AskClaudeOptions): P
     buildRequest(options),
     options.timeoutMs ? { timeout: options.timeoutMs, maxRetries: 0 } : undefined,
   )
+  logUsage(options.label, message)
   warnUnlessFinished(options.label, message)
   return textOf(message.content)
 }
@@ -71,6 +72,7 @@ export async function askClaudeWithWeb(
       timeout: Math.max(deadline - Date.now(), 1000),
       maxRetries: 0,
     })
+    logUsage(options.label, message)
     for (const block of message.content) {
       if (block.type !== "web_search_tool_result") continue
       if (Array.isArray(block.content)) {
@@ -98,6 +100,19 @@ function buildRequest({ model = CLAUDE_MODEL, content, effort, maxTokens }: AskC
     output_config: { effort },
     messages: [{ role: "user", content }] as Anthropic.MessageParam[],
   }
+}
+
+/** One line per answer in the function logs, to see where the money goes. */
+function logUsage(label: string, { model, usage }: Anthropic.Message) {
+  console.log(JSON.stringify({
+    event: "claude-usage",
+    label,
+    model,
+    inputTokens: usage?.input_tokens ?? 0,
+    // Includes thinking.
+    outputTokens: usage?.output_tokens ?? 0,
+    webSearches: usage?.server_tool_use?.web_search_requests ?? 0,
+  }))
 }
 
 function warnUnlessFinished(label: string, message: Anthropic.Message) {

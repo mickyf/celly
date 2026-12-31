@@ -10,6 +10,7 @@ type TastingNote = Tables<'tasting_notes'>
 type NewTastingNote = TablesInsert<'tasting_notes'>
 type UpdateTastingNote = TablesUpdate<'tasting_notes'>
 
+/** The notes of one wine, or of all wines. */
 export const useTastingNotes = (wineId?: string) => {
   return useQuery({
     queryKey: ['tasting_notes', wineId],
@@ -23,7 +24,7 @@ export const useTastingNotes = (wineId?: string) => {
 
       let query = supabase
         .from('tasting_notes')
-        .select('id, wine_id, rating, notes, tasted_at, user_id')
+        .select('id, wine_id, rating, notes, tasted_at, created_at, user_id')
         .order('tasted_at', { ascending: false })
 
       if (wineId) {
@@ -53,7 +54,6 @@ export const useTastingNotes = (wineId?: string) => {
 
       return data as TastingNote[]
     },
-    enabled: !!wineId,
   })
 }
 

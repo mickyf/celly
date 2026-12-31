@@ -16,6 +16,7 @@ import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
 import { IconSettings, IconKey, IconLock, IconExternalLink, IconAlertCircle } from '@tabler/icons-react'
 import { useUserSetting, useUpdateUserSetting } from '../hooks/useUserSettings'
+import { TasteProfileCard } from '../components/TasteProfileCard'
 import { supabase } from '../lib/supabase'
 import { validatePasswordComplexity } from '../lib/passwordPolicy'
 import { useEffect, useState } from 'react'
@@ -98,6 +99,8 @@ function SettingsPage() {
                         {t('common:nav.settings', { defaultValue: 'Settings' })}
                     </Stack>
                 </Title>
+
+                <TasteProfileCard />
 
                 <Paper shadow="sm" p="lg" radius="md" withBorder>
                     <form onSubmit={form.onSubmit(handleSubmit)}>

@@ -247,8 +247,7 @@
       "notesPlaceholder": "Describe the wine's aroma, taste, body, finish...",
       "notesDescription": "Share your impressions and observations",
       "validation": {
-        "ratingRange": "Rating must be between 1 and 5",
-        "notesRequired": "Notes are required"
+        "ratingRange": "Rating must be between 1 and 5"
       },
       "buttons": {
         "addNote": "Add Note",
@@ -471,5 +470,9 @@
     "button": "Where this price comes from",
     "found": "Found on",
     "verified": "confirmed on the page"
+  },
+  "rateWine": {
+    "title": "How was the wine?",
+    "skip": "Skip"
   }
 }

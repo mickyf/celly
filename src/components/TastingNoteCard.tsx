@@ -27,9 +27,11 @@ export function TastingNoteCard({ note, onEdit, onDelete }: TastingNoteCardProps
           </Group>
         </Group>
 
-        <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
-          {note.notes}
-        </Text>
+        {note.notes && (
+          <Text size="sm" style={{ whiteSpace: 'pre-wrap' }}>
+            {note.notes}
+          </Text>
+        )}
 
         {(onEdit || onDelete) && (
           <Group justify="flex-end" gap="xs" mt="xs">

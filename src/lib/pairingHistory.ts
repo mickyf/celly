@@ -1,102 +1,95 @@
+import { isPriceLevel, type PriceLevel } from '../constants/priceLevels'
 import { isWineType, type WineType } from '../constants/wineTypes'
+import type { Json, Tables } from '../types/database'
 import type { PairingRecommendation, PurchaseSuggestion } from './claude'
 
-const STORAGE_KEY = 'celly:pairing-history'
-const MAX_ENTRIES = 20
 export const PAIRING_CACHE_TTL_MS = 5 * 60 * 1000
 
-export interface PairingHistoryEntry {
-  id: string
+export interface PairingRating {
+  fits: boolean
+  note: string
+  ratedAt: string
+}
+
+/** What was asked. Asking the same again shortly after reuses the answer. */
+export interface PairingQuestion {
   menu: string
   wineIds: string[]
-  /** Selected type filter; absent on entries saved before it existed. */
-  wineTypes?: WineType[]
+  /** Part of the question because purchase suggestions depend on it even with the same wines. */
+  wineTypes: WineType[]
+  priceLevels: PriceLevel[]
   language: 'en' | 'de-CH'
+}
+
+export interface Pairing extends PairingQuestion {
+  /** Null while it isn't saved; it then can't be rated. */
+  id: string | null
   recommendations: PairingRecommendation[]
-  purchaseSuggestions?: PurchaseSuggestion[]
+  purchaseSuggestions: PurchaseSuggestion[]
+  /** By wine id. */
+  ratings: Record<string, PairingRating>
   createdAt: number
 }
 
-interface CacheKeyInput {
-  menu: string
-  wineIds: string[]
-  /** Part of the key because purchase suggestions depend on it even with the same wines. */
-  wineTypes?: WineType[]
-  language: 'en' | 'de-CH'
-}
-
-export function pairingCacheKey({ menu, wineIds, wineTypes = [], language }: CacheKeyInput): string {
-  const normalizedMenu = menu.trim().toLowerCase().replace(/\s+/g, ' ')
-  const sortedIds = [...wineIds].sort().join(',')
-  return `${language}|${normalizedMenu}|${sortedIds}|${[...wineTypes].sort().join(',')}`
-}
-
-export function loadPairingHistory(): PairingHistoryEntry[] {
-  if (typeof window === 'undefined') return []
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed.filter((e): e is PairingHistoryEntry =>
-      e &&
-      typeof e.id === 'string' &&
-      typeof e.menu === 'string' &&
-      Array.isArray(e.wineIds) &&
-      (e.wineTypes === undefined || (Array.isArray(e.wineTypes) && e.wineTypes.every(isWineType))) &&
-      (e.language === 'en' || e.language === 'de-CH') &&
-      Array.isArray(e.recommendations) &&
-      (e.purchaseSuggestions === undefined || Array.isArray(e.purchaseSuggestions)) &&
-      typeof e.createdAt === 'number',
-    )
-  } catch {
-    return []
-  }
-}
-
-export function savePairingHistory(entries: PairingHistoryEntry[]): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
-  } catch {
-    // Quota exceeded or storage disabled — nothing useful to do.
-  }
-}
-
-export function addPairingEntry(
-  history: PairingHistoryEntry[],
-  entry: Omit<PairingHistoryEntry, 'id' | 'createdAt'>,
-  now: number = Date.now(),
-): PairingHistoryEntry[] {
-  const newEntry: PairingHistoryEntry = {
-    ...entry,
-    id: `${now}-${Math.random().toString(36).slice(2, 8)}`,
-    createdAt: now,
-  }
-  return [newEntry, ...history].slice(0, MAX_ENTRIES)
-}
-
-export function findCachedPairing(
-  history: PairingHistoryEntry[],
-  input: CacheKeyInput,
-  now: number = Date.now(),
-  ttlMs: number = PAIRING_CACHE_TTL_MS,
-): PairingHistoryEntry | null {
-  const key = pairingCacheKey(input)
-  return (
-    history.find(
-      (e) =>
-        pairingCacheKey(e) === key &&
-        now - e.createdAt < ttlMs,
-    ) ?? null
+function parseRatings(value: Json): Record<string, PairingRating> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {}
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([wineId, rating]) => {
+      if (!rating || typeof rating !== 'object' || Array.isArray(rating)) return []
+      const { fits, note, ratedAt } = rating
+      if (typeof fits !== 'boolean') return []
+      return [
+        [
+          wineId,
+          {
+            fits,
+            note: typeof note === 'string' ? note : '',
+            ratedAt: typeof ratedAt === 'string' ? ratedAt : '',
+          },
+        ],
+      ]
+    }),
   )
 }
 
-export function clearPairingHistory(): void {
-  if (typeof window === 'undefined') return
-  try {
-    window.localStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // ignore
+export function pairingFromRow(row: Omit<Tables<'pairings'>, 'user_id'>): Pairing {
+  return {
+    id: row.id,
+    menu: row.menu,
+    wineIds: row.wine_ids,
+    wineTypes: row.wine_types.filter(isWineType),
+    priceLevels: row.price_levels.filter(isPriceLevel),
+    language: row.language === 'en' ? 'en' : 'de-CH',
+    // Written by this app from the validated answer of the Edge Function.
+    recommendations: row.recommendations as unknown as PairingRecommendation[],
+    purchaseSuggestions: row.purchase_suggestions as unknown as PurchaseSuggestion[],
+    ratings: parseRatings(row.ratings),
+    createdAt: Date.parse(row.created_at),
   }
+}
+
+export function pairingCacheKey({
+  menu,
+  wineIds,
+  wineTypes,
+  priceLevels,
+  language,
+}: PairingQuestion): string {
+  return JSON.stringify([
+    language,
+    menu.trim().toLowerCase().replace(/\s+/g, ' '),
+    [...wineIds].sort(),
+    [...wineTypes].sort(),
+    [...priceLevels].sort(),
+  ])
+}
+
+export function findCachedPairing(
+  history: Pairing[],
+  question: PairingQuestion,
+  now: number = Date.now(),
+  ttlMs: number = PAIRING_CACHE_TTL_MS,
+): Pairing | null {
+  const key = pairingCacheKey(question)
+  return history.find((p) => pairingCacheKey(p) === key && now - p.createdAt < ttlMs) ?? null
 }
