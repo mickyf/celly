@@ -22,6 +22,7 @@ import {
 import { useDashboardStats } from '../hooks/useDashboard'
 import { useTranslation } from 'react-i18next'
 import { DashboardStatsSkeleton } from '../components/skeletons'
+import { VintageShareCard } from '../components/VintageShareCard'
 import { ConsumptionChart } from '../components/ConsumptionChart'
 
 // Stat cards navigate, so they are real links rather than divs with
@@ -268,6 +269,8 @@ function Dashboard() {
 
           <ConsumptionChart data={stats.consumptionData} />
         </SimpleGrid>
+
+        <VintageShareCard />
 
       </Stack>
     </Container>

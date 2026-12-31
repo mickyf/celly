@@ -506,5 +506,20 @@
     "sourceButton": "Where this rating comes from",
     "source": "{{region}} {{vintage}}, according to",
     "noAnswer": "The search brought no usable answer. Please try again."
+  },
+  "vintageChart": {
+    "title": "Vintages",
+    "subtitle": "How your bottles are spread over good and difficult years",
+    "open": "Show vintages",
+    "legend": "Strong colours with a number are your bottles, pale fields are vintages you don't have. Tap a field for details.",
+    "older": "before {{year}}",
+    "unknown": "Not rated",
+    "more_one": "{{count}} more region",
+    "more_other": "{{count}} more regions",
+    "left_one": "{{count}} bottle without a vintage or region is missing here.",
+    "left_other": "{{count}} bottles without a vintage or region are missing here.",
+    "showWines_one": "Show {{count}} bottle",
+    "showWines_other": "Show {{count}} bottles",
+    "empty": "No wines with a region and vintage in stock yet."
   }
 }

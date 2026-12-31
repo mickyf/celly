@@ -1,0 +1,62 @@
+.scroll {
+  overflow-x: auto;
+}
+
+.table {
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.table th {
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* The region stays in view while the years scroll. */
+.region {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  padding-right: var(--mantine-spacing-sm);
+  background: var(--mantine-color-body);
+  text-align: left;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 44px;
+  height: 36px;
+  border-radius: 4px;
+  font-size: var(--mantine-font-size-sm);
+}
+
+.cell[data-own] {
+  font-weight: 700;
+}
+
+.cell[data-unknown] {
+  border: 1px dashed var(--mantine-color-gray-5);
+}
+
+.sign {
+  font-size: 8px;
+}
+
+button.cell:hover {
+  outline: 2px solid var(--mantine-color-gray-6);
+}
+
+@media (max-width: 48em) {
+  .cell {
+    width: 36px;
+  }
+
+  .region {
+    padding-right: var(--mantine-spacing-xs);
+  }
+}

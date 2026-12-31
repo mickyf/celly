@@ -198,6 +198,7 @@ File-based routes in `src/routes/`:
 - `wineries/$id/edit.tsx` - Edit winery form
 - `cellars/index.tsx` - Cellar list, shelf/slot management, and the `CellarVisualizer` grid
 - `pairing.tsx` - AI food pairing interface with cached results and a history list
+- `vintages.tsx` - The cellar as a vintage chart by region and year
 - `buying.tsx` - Ideas what to buy, with wish list and history
 - `settings.tsx` - Per-user Claude API key, password change, and app version
 
@@ -565,6 +566,7 @@ Stored relative to the vintage: `drink_from_years` (years until ready) and `drin
 - Stored per region and vintage in `vintage_ratings`, not per wine. A row without a rating means that nothing reliable was found, so it isn't searched again by itself.
 - **No rating without a source** among the search results, as with prices; a CHECK constraint backs this up.
 - It is only information and doesn't change the drinking window.
+- `/vintages` shows the cellar as a vintage chart (`toVintageGrid()`, `VintageGrid.tsx`), the dashboard its summary (`VintageShareCard.tsx`). Colours and signs are in `src/constants/vintageRatings.ts`; they are chosen to be told apart by colour-blind people, so don't swap them for green and red.
 
 ### Web Search for Price and Picture
 

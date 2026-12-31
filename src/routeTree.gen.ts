@@ -16,6 +16,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PairingRouteImport } from './routes/pairing'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
+import { Route as VintagesRouteImport } from './routes/vintages'
 import { Route as CellarsIndexRouteImport } from './routes/cellars/index'
 import { Route as WineriesIndexRouteImport } from './routes/wineries/index'
 import { Route as WineriesAddRouteImport } from './routes/wineries/add'
@@ -62,6 +63,11 @@ const ResetPasswordRoute = ResetPasswordRouteImport.update({
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VintagesRoute = VintagesRouteImport.update({
+  id: '/vintages',
+  path: '/vintages',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CellarsIndexRoute = CellarsIndexRouteImport.update({
@@ -133,6 +139,7 @@ export interface FileRoutesByFullPath {
   '/pairing': typeof PairingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/vintages': typeof VintagesRoute
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
@@ -154,6 +161,7 @@ export interface FileRoutesByTo {
   '/pairing': typeof PairingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/vintages': typeof VintagesRoute
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
@@ -176,6 +184,7 @@ export interface FileRoutesById {
   '/pairing': typeof PairingRoute
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
+  '/vintages': typeof VintagesRoute
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
@@ -199,6 +208,7 @@ export interface FileRouteTypes {
     | '/pairing'
     | '/reset-password'
     | '/settings'
+    | '/vintages'
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
@@ -220,6 +230,7 @@ export interface FileRouteTypes {
     | '/pairing'
     | '/reset-password'
     | '/settings'
+    | '/vintages'
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
@@ -241,6 +252,7 @@ export interface FileRouteTypes {
     | '/pairing'
     | '/reset-password'
     | '/settings'
+    | '/vintages'
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
@@ -263,6 +275,7 @@ export interface RootRouteChildren {
   PairingRoute: typeof PairingRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
+  VintagesRoute: typeof VintagesRoute
   WineriesAddRoute: typeof WineriesAddRoute
   WinesAddRoute: typeof WinesAddRoute
   WinesImportRoute: typeof WinesImportRoute
@@ -326,6 +339,13 @@ declare module '@tanstack/react-router' {
       path: '/settings'
       fullPath: '/settings'
       preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vintages': {
+      id: '/vintages'
+      path: '/vintages'
+      fullPath: '/vintages'
+      preLoaderRoute: typeof VintagesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cellars/': {
@@ -423,6 +443,7 @@ const rootRouteChildren: RootRouteChildren = {
   PairingRoute: PairingRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
+  VintagesRoute: VintagesRoute,
   WineriesAddRoute: WineriesAddRoute,
   WinesAddRoute: WinesAddRoute,
   WinesImportRoute: WinesImportRoute,

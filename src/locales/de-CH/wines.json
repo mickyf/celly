@@ -506,5 +506,20 @@
     "sourceButton": "Woher diese Einschätzung kommt",
     "source": "{{region}} {{vintage}}, gemäss",
     "noAnswer": "Die Suche ergab keine brauchbare Antwort. Bitte versuchen Sie es nochmals."
+  },
+  "vintageChart": {
+    "title": "Jahrgänge",
+    "subtitle": "Wie sich Ihre Flaschen auf gute und schwierige Jahre verteilen",
+    "open": "Jahrgänge ansehen",
+    "legend": "Kräftige Farben mit Zahl sind Ihre Flaschen, blasse Felder sind Jahrgänge, die Sie nicht haben. Tippen Sie für Details auf ein Feld.",
+    "older": "vor {{year}}",
+    "unknown": "Ohne Angabe",
+    "more_one": "{{count}} weitere Region",
+    "more_other": "{{count}} weitere Regionen",
+    "left_one": "{{count}} Flasche ohne Jahrgang oder Region fehlt hier.",
+    "left_other": "{{count}} Flaschen ohne Jahrgang oder Region fehlen hier.",
+    "showWines_one": "{{count}} Flasche anzeigen",
+    "showWines_other": "{{count}} Flaschen anzeigen",
+    "empty": "Noch keine Weine mit Region und Jahrgang im Bestand."
   }
 }

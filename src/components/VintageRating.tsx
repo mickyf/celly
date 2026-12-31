@@ -1,16 +1,15 @@
 import { Anchor, Badge, Button, Group, Text } from '@mantine/core'
 import { IconWorldSearch } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import {
+  getVintageRatingLabel,
+  isVintageRating,
+  VINTAGE_RATING_LOOKS,
+} from '../constants/vintageRatings'
 import { useRateVintages, useVintageRatings } from '../hooks/useVintageRatings'
 import { useWines } from '../hooks/useWines'
 import { getSourceHost } from '../lib/priceSource'
 import { InfoButton } from './InfoButton'
-
-const LOOKS = {
-  good: { color: 'green', label: 'wines:vintageRating.good' },
-  average: { color: 'yellow', label: 'wines:vintageRating.average' },
-  difficult: { color: 'orange', label: 'wines:vintageRating.difficult' },
-} as const
 
 interface VintageRatingProps {
   region: string
@@ -27,16 +26,17 @@ export function VintageRating({ region, vintage, country }: VintageRatingProps) 
 
   const ofRegion = (ratings ?? []).filter((entry) => entry.region === region)
   const known = ofRegion.find((entry) => entry.vintage === vintage)
-  const look = LOOKS[known?.rating as keyof typeof LOOKS]
+  const rating = isVintageRating(known?.rating) ? known.rating : null
+  const look = rating && VINTAGE_RATING_LOOKS[rating]
 
   if (isLoading) return null
 
-  if (known && look) {
+  if (known && rating && look) {
     return (
       <>
         <Group gap="xs">
-          <Badge color={look.color} variant="light">
-            {t(look.label)}
+          <Badge style={{ background: look.fill, color: look.text }} leftSection={look.sign}>
+            {getVintageRatingLabel(t, rating)}
           </Badge>
           {known.source_url && (
             <InfoButton label={t('wines:vintageRating.sourceButton')}>
