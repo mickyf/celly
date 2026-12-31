@@ -13,7 +13,7 @@ import {
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
 import { buildBuyingIdeasPrompt, type BuyingIdeasRequest, parseBuyingIdeas } from "./buyingIdeas.ts"
 import { buildRegionsPrompt, type FindRegionsRequest, parseRegion, parseRegions, REGION_RULES } from "./region.ts"
-import { buildVintagesPrompt, parseVintages, type RateVintagesRequest, requestedVintages } from "./vintages.ts"
+import { buildVintagesPrompt, maxVintageSearches, parseVintages, type RateVintagesRequest, requestedVintages } from "./vintages.ts"
 import { buildTasteProfilePrompt, parseTasteProfile, type TasteProfileRequest } from "./tasteProfile.ts"
 import { buildOfferPrompt, buildPictureQuestion, resolveOffer, type FindOfferRequest } from "./wineOffer.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
@@ -34,7 +34,6 @@ function buildCorsHeaders(req: Request): Record<string, string> {
 }
 
 const MAX_FACT_SEARCHES = 3
-const MAX_VINTAGE_SEARCHES = 4
 const MAX_OFFER_SEARCHES = 6
 const PICTURE_TIMEOUT_MS = 20_000
 
@@ -472,7 +471,7 @@ async function handleRateVintages(anthropic: Anthropic, request: RateVintagesReq
     label: "rate-vintages",
     effort: "medium",
     maxTokens: 16000,
-    maxSearches: MAX_VINTAGE_SEARCHES,
+    maxSearches: maxVintageSearches(request),
     content: buildVintagesPrompt(request),
   })
   const json = extractJsonBlock(text)

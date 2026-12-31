@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { buildVintagesPrompt, parseVintages, type RateVintagesRequest } from './vintages.ts'
+import { buildVintagesPrompt, maxVintageSearches, parseVintages, type RateVintagesRequest } from './vintages.ts'
 
 const CHART = 'https://magazin.ch/jahrgaenge'
 const pages = new Map([[CHART, 'Jahrgangstabelle'], ['http://unsafe.ch/x', 'Alt']])
@@ -17,6 +17,11 @@ it('asks for every valid vintage once, sandboxed', () => {
   const prompt = buildVintagesPrompt(request)
   expect(prompt).toContain('Vintages: 2021, 2019\n')
   expect(prompt.match(/<\/user_input>/g)).toHaveLength(1)
+})
+
+it('searches less for a few vintages', () => {
+  const searches = (vintages: number[]) => maxVintageSearches({ ...request, vintages })
+  expect([searches([2020]), searches([2020, 2021, 2022]), searches([2019, 2020, 2021, 2022])]).toEqual([2, 2, 4])
 })
 
 it('keeps a rating with its source and fills the gaps', () => {

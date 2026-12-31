@@ -29,6 +29,10 @@ export function requestedVintages({ vintages }: RateVintagesRequest): number[] {
   return [...new Set(years)].sort((a, b) => b - a).slice(0, MAX_VINTAGES)
 }
 
+/** Searching is what costs money, and a few vintages don't need many overviews. */
+export const maxVintageSearches = (request: RateVintagesRequest) =>
+  requestedVintages(request).length <= 3 ? 2 : 4
+
 export function buildVintagesPrompt(request: RateVintagesRequest): string {
   const { region, country, language } = request
   return `Find out how good these wine vintages were in this region. Search the web.
@@ -44,12 +48,15 @@ Vintages: ${requestedVintages(request).join(", ")}
 How to search:
 - Start with vintage charts and overviews that cover several years at once, then search for single years that are still missing.
 - Good sources are wine magazines and critics, the region's wine association or research station, and reports by merchants or wineries about the whole region. A shop praising a single wine doesn't count.
+- The report has to be from after the harvest and judge the grapes or the wines. A forecast from before or during the summer ("we expect", "promising") doesn't count.
 - The source has to be about this region or a well-known part of it, not just about the country.
 
 How to rate, compared with the usual quality of the region:
 - "good": clearly above average, up to outstanding
 - "average": solid or mixed
 - "difficult": clearly below average, for example because of frost, hail, rain or heat
+- If there are only first reports on the harvest so far, rate it "average" at best and say in the note that it is preliminary.
+- Growers' associations tend to praise every vintage. Go by what they describe rather than by the adjectives, and prefer independent sources.
 
 Finish with a JSON object with this exact structure and nothing after it:
 {
