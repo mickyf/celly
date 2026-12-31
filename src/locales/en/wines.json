@@ -505,7 +505,8 @@
     "difficult": "Difficult vintage",
     "sourceButton": "Where this rating comes from",
     "source": "{{region}} {{vintage}}, according to",
-    "noAnswer": "The search brought no usable answer. Please try again."
+    "noAnswer": "The search brought no usable answer. Please try again.",
+    "preliminary": "preliminary"
   },
   "vintageChart": {
     "title": "Vintages",

@@ -265,6 +265,43 @@ export type Database = {
         }
         Relationships: []
       }
+      vintage_guide: {
+        Row: {
+          checked_at: string
+          note: string
+          preliminary: boolean
+          rating: string | null
+          rating_red: string | null
+          rating_white: string | null
+          region: string
+          sources: NonNullable<Json>
+          vintage: number
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at: string
+          note?: string
+          preliminary?: boolean
+          rating?: string | null
+          rating_red?: string | null
+          rating_white?: string | null
+          region: string
+          sources?: NonNullable<Json>
+          vintage: number
+        }
+        Update: {
+          checked_at?: string
+          note?: string
+          preliminary?: boolean
+          rating?: string | null
+          rating_red?: string | null
+          rating_white?: string | null
+          region?: string
+          sources?: NonNullable<Json>
+          vintage?: number
+        }
+        Relationships: []
+      }
       vintage_ratings: {
         Row: {
           checked_at: string

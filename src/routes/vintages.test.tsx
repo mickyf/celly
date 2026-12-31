@@ -18,7 +18,7 @@ vi.mock('@tanstack/react-router', async () => {
 vi.mock('../hooks/useGoBack', () => ({ useGoBack: () => vi.fn() }))
 vi.mock('../hooks/useWineries', () => ({ useWineries: () => ({ data: [] }) }))
 vi.mock('../hooks/useWines', () => {
-  const wine = (region: string, vintage: number, quantity: number) => ({ region, vintage, quantity })
+  const wine = (region: string, vintage: number, quantity: number) => ({ region, vintage, quantity, wine_type: 'red' })
   const data = [wine('Wallis', 2024, 6), wine('Rioja', 2015, 1), wine('Elgin', 2021, 1)]
   return { useWines: () => ({ data, isLoading: false }) }
 })
@@ -27,9 +27,12 @@ vi.mock('../hooks/useVintageRatings', () => {
     region: 'Wallis',
     vintage,
     rating,
+    red: null,
+    white: null,
     note: `Note ${vintage}`,
-    source_url: 'https://x.ch',
-    checked_at: '2026-12-31',
+    sources: [{ url: 'https://x.ch', title: '' }],
+    preliminary: false,
+    checkedAt: '2026-12-31',
   })
   const data = [rate(2024, 'difficult'), rate(2022, 'good')]
   return {

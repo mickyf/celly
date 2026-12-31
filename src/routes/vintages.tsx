@@ -98,6 +98,7 @@ function VintagesPage() {
                 <VintageRating
                   region={selected.row.region}
                   vintage={vintage}
+                  wineType={selected.cell.wineType}
                   country={
                     wineries?.find((winery) => winery.id === selected.row.wineryId)?.country_code ?? null
                   }

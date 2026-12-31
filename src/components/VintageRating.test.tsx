@@ -18,6 +18,7 @@ import { VintageRating } from './VintageRating'
 
 const db = getSupabaseMock()
 const table = makeQueryBuilder()
+const guide = makeQueryBuilder()
 const source = { url: 'https://www.magazin.ch/x', title: 'Chart' }
 const row = (vintage: number, rating: string | null) => ({
   region: 'Südtirol',
@@ -35,6 +36,8 @@ beforeEach(async () => {
   table.upsert.mockClear()
   table.__resolve({ data: [], error: null })
   db.setTable('vintage_ratings', table)
+  guide.__resolve({ data: [], error: null })
+  db.setTable('vintage_guide', guide)
   const wine = (region: string, vintage: number | null) => ({ region, vintage })
   db.setTable(
     'wines',
@@ -49,7 +52,7 @@ beforeEach(async () => {
 const open = async () => {
   renderWithProviders(
     <QueryClientProvider client={new QueryClient()}>
-      <VintageRating region="Südtirol" vintage={2021} country="IT" />
+      <VintageRating region="Südtirol" vintage={2021} country="IT" wineType="white" />
     </QueryClientProvider>,
   )
 }
@@ -98,4 +101,30 @@ it('saves nothing when the answer is unusable', async () => {
   await userEvent.click(await screen.findByRole('button', { name: 'Look up vintage' }))
   await waitFor(() => expect(show).toHaveBeenCalledWith(expect.objectContaining({ color: 'red' })))
   expect(table.upsert).not.toHaveBeenCalled()
+})
+
+it('shows the checked guide with all sources instead of the own look-up', async () => {
+  table.__resolve({ data: [row(2021, 'good')], error: null })
+  const sources = [source, { url: 'https://kritik.ch/y', title: '' }]
+  guide.__resolve({
+    data: [{ ...row(2021, 'average'), note: 'Mixed.', sources, preliminary: true }],
+    error: null,
+  })
+  await open()
+  expect(await screen.findByText(/Average vintage.*\(preliminary\)/)).toBeInTheDocument()
+  expect(screen.getByText('Mixed.')).toBeInTheDocument()
+  await userEvent.click(screen.getByRole('button', { name: /where this rating/i }))
+  expect(await screen.findAllByRole('link', { hidden: true })).toHaveLength(2)
+})
+
+it('rates by the colour of the wine and shows the other one', async () => {
+  guide.__resolve({
+    data: [
+      { ...row(2021, 'average'), rating_red: 'difficult', rating_white: 'good', sources: [source], preliminary: false },
+    ],
+    error: null,
+  })
+  await open()
+  expect(await screen.findByText(/^Good vintage/)).toBeInTheDocument()
+  expect(screen.getByText('Red: Difficult vintage · White: Good vintage')).toBeInTheDocument()
 })

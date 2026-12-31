@@ -1,8 +1,9 @@
-import { isVintageRating, type VintageRatingValue } from '../constants/vintageRatings'
+import type { VintageRatingValue } from '../constants/vintageRatings'
 import type { Tables } from '../types/database'
+import { ratingFor, type VintageRating } from './vintageRatings'
 
-type Wine = Pick<Tables<'wines'>, 'region' | 'vintage' | 'quantity' | 'winery_id'>
-type Rating = Pick<Tables<'vintage_ratings'>, 'region' | 'vintage' | 'rating'>
+type Wine = Pick<Tables<'wines'>, 'region' | 'vintage' | 'quantity' | 'winery_id' | 'wine_type'>
+type Rating = Pick<VintageRating, 'region' | 'vintage' | 'rating' | 'red' | 'white'>
 
 /** Years with a column of their own; older ones share the first column. */
 const SHOWN_YEARS = 11
@@ -13,6 +14,8 @@ export interface VintageCell {
   rating: VintageRatingValue | null
   /** Own vintages, or just the year of the column if there are none. */
   vintages: number[]
+  /** The type of the own wines if they share one; the rating is for that type. */
+  wineType: string | null
 }
 
 export interface VintageRow {
@@ -29,10 +32,10 @@ export type RatingCounts = Record<VintageRatingValue | 'unknown', number>
 const toKey = (region: string, vintage: number) => `${region}|${vintage}`
 
 function ratingLookup(ratings: Rating[]) {
-  const byKey = new Map(ratings.map((entry) => [toKey(entry.region, entry.vintage), entry.rating]))
-  return (region: string, vintage: number) => {
-    const rating = byKey.get(toKey(region, vintage))
-    return isVintageRating(rating) ? rating : null
+  const byKey = new Map(ratings.map((entry) => [toKey(entry.region, entry.vintage), entry]))
+  return (region: string, vintage: number, wineType: string | null) => {
+    const entry = byKey.get(toKey(region, vintage))
+    return entry ? ratingFor(entry, wineType) : null
   }
 }
 
@@ -40,8 +43,8 @@ function ratingLookup(ratings: Rating[]) {
 export function countByRating(wines: Wine[], ratings: Rating[]): RatingCounts {
   const getRating = ratingLookup(ratings)
   const counts: RatingCounts = { good: 0, average: 0, difficult: 0, unknown: 0 }
-  for (const { region, vintage, quantity } of wines) {
-    counts[(region && vintage && getRating(region, vintage)) || 'unknown'] += quantity ?? 0
+  for (const { region, vintage, quantity, wine_type } of wines) {
+    counts[(region && vintage && getRating(region, vintage, wine_type)) || 'unknown'] += quantity ?? 0
   }
   return counts
 }
@@ -49,9 +52,9 @@ export function countByRating(wines: Wine[], ratings: Rating[]): RatingCounts {
 /** The cellar as a vintage chart: regions with the most bottles first. */
 export function toVintageGrid(wines: Wine[], ratings: Rating[]) {
   const getRating = ratingLookup(ratings)
-  const stock = wines.flatMap(({ region, vintage, quantity, winery_id }) =>
+  const stock = wines.flatMap(({ region, vintage, quantity, winery_id, wine_type }) =>
     region && vintage && (quantity ?? 0) > 0
-      ? [{ region, vintage, quantity: quantity ?? 0, winery_id }]
+      ? [{ region, vintage, quantity: quantity ?? 0, winery_id, wine_type }]
       : [],
   )
   const newest = Math.max(...stock.map((wine) => wine.vintage))
@@ -63,11 +66,14 @@ export function toVintageGrid(wines: Wine[], ratings: Rating[]) {
     const own = stock.filter((wine) => wine.region === region && wanted(wine.vintage))
     const vintages = [...new Set(own.map((wine) => wine.vintage))].sort()
     if (vintages.length === 0 && year) vintages.push(year)
-    const found = new Set(vintages.map((vintage) => getRating(region, vintage)))
+    const types = new Set(own.map((wine) => wine.wine_type))
+    const wineType = types.size === 1 ? [...types][0] : null
+    const found = new Set(vintages.map((vintage) => getRating(region, vintage, wineType)))
     return {
       bottles: own.reduce((sum, wine) => sum + wine.quantity, 0),
       rating: found.size === 1 ? [...found][0] : null,
       vintages,
+      wineType,
     }
   }
 

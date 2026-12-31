@@ -6,13 +6,14 @@ const MAX_KNOWN = 100
 const MAX_LINE_LENGTH = 200
 
 /** Broad on purpose: the region is used to filter and to look up vintages. */
-export const REGION_RULES = `the broad wine region the grapes come from, not the appellation, village or vineyard (Barolo is "Piemont", Pauillac is "Bordeaux"), and never just the country. Use the name common in Switzerland in German:
+export const REGION_RULES = `the broad wine region the grapes come from, not the appellation, village or vineyard (Barolo is "Piemont", Pauillac is "Bordeaux"), and not just the country, except for Chile. Use the name common in Switzerland in German:
   - Switzerland: the canton, such as Wallis, Waadt, Tessin, Graubünden, Zürich
   - Italy: the administrative region, such as Piemont, Toskana, Venetien, Sizilien, Apulien, Südtirol
   - France: Bordeaux, Burgund, Champagne, Rhône, Loire, Elsass, Languedoc, Provence, Beaujolais
   - Spain and Portugal: the well-known region, such as Rioja, Ribera del Duero, Priorat, Douro, Alentejo
   - USA and Australia: the state, such as Kalifornien, Oregon, Südaustralien
-  - elsewhere: the best-known region of that size, such as Burgenland, Mosel, Mendoza, Maipo, Stellenbosch`
+  - Chile: always "Chile", because vintages are hardly ever judged by valley
+  - elsewhere: the best-known region of that size, such as Burgenland, Mosel, Mendoza, Stellenbosch`
 
 export interface FindRegionsRequest {
   type: "find-regions"

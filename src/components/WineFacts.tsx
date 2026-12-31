@@ -39,6 +39,7 @@ export function WineFacts({ wine, winery, onWithdrawn, onFindOffer, isFindingOff
               <VintageRating
                 region={wine.region}
                 vintage={wine.vintage}
+                wineType={wine.wine_type}
                 country={winery?.country_code ?? null}
               />
             )}

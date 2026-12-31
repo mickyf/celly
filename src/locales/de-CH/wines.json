@@ -505,7 +505,8 @@
     "difficult": "Schwieriger Jahrgang",
     "sourceButton": "Woher diese Einschätzung kommt",
     "source": "{{region}} {{vintage}}, gemäss",
-    "noAnswer": "Die Suche ergab keine brauchbare Antwort. Bitte versuchen Sie es nochmals."
+    "noAnswer": "Die Suche ergab keine brauchbare Antwort. Bitte versuchen Sie es nochmals.",
+    "preliminary": "vorläufig"
   },
   "vintageChart": {
     "title": "Jahrgänge",
