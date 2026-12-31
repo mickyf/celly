@@ -73,11 +73,13 @@ function EditWine() {
 
   const handleSubmit = async (values: WineFormValues, photo?: File, photoCleared?: boolean) => {
     try {
+      // The stock is the sum of its movements, so it must not be written here.
+      const { quantity: _, ...changes } = values
       const removingPhoto = photoCleared && !photo && wine?.photo_url
 
       await updateWine.mutateAsync({
         id,
-        ...values,
+        ...changes,
         ...(removingPhoto ? { photo_url: null } : {}),
       })
 

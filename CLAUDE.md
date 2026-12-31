@@ -500,7 +500,7 @@ CREATE TRIGGER update_wine_quantity_trigger AFTER INSERT OR UPDATE OR DELETE ON 
 bottles to `wines.quantity` directly — insert a movement and let the trigger apply
 it, or you double-count. This includes wine *creation*: `useAddWine()` and the
 "create new" path of `useBulkImportWines()` insert the wine with `quantity: 0` and
-then record an opening `in` movement.
+then record an opening `in` movement. The edit form therefore has no quantity field.
 
 That matters because the dashboard chart is built entirely from `stock_movements`.
 Wines created without one had no event to step up on, so `useDashboardStats()`

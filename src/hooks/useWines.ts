@@ -199,7 +199,8 @@ export const useUpdateWine = () => {
   const queryClient = useQueryClient()
 
   return useMutation({
-    mutationFn: async ({ id, ...wine }: UpdateWine & { id: string }) => {
+    // No `quantity`: that only changes through stock movements.
+    mutationFn: async ({ id, ...wine }: Omit<UpdateWine, 'quantity'> & { id: string }) => {
       Sentry.addBreadcrumb({
         category: 'data.mutation',
         message: 'Updating wine',

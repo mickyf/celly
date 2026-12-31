@@ -49,6 +49,7 @@ export interface WineFormValues {
   wine_type: string | null
   grapes: string[]
   vintage: number | null
+  /** The opening stock; ignored when editing, where only movements change it. */
   quantity: number
   price: number | null
   bottle_size: string | null
@@ -120,7 +121,7 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
     }),
     validate: {
       name: (value) => (value.trim().length > 0 ? null : t('wines:form.validation.nameRequired')),
-      quantity: (value) => (value > 0 ? null : t('wines:form.validation.quantityMin')),
+      quantity: (value) => (wine || value > 0 ? null : t('wines:form.validation.quantityMin')),
       vintage: (value) =>
         value === null || (typeof value === 'string' && value === '') || (value >= 1900 && value <= new Date().getFullYear() + 10)
           ? null
@@ -409,13 +410,15 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
                   {...form.getInputProps('vintage')}
                 />
 
-                <NumberInput
-                  label={t('wines:form.labels.quantity')}
-                  placeholder={t('wines:form.placeholders.quantity')}
-                  required
-                  min={0}
-                  {...form.getInputProps('quantity')}
-                />
+                {!wine && (
+                  <NumberInput
+                    label={t('wines:form.labels.quantity')}
+                    placeholder={t('wines:form.placeholders.quantity')}
+                    required
+                    min={1}
+                    {...form.getInputProps('quantity')}
+                  />
+                )}
               </Group>
 
               <NumberInput

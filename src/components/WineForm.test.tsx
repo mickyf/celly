@@ -95,6 +95,7 @@ describe('WineForm', () => {
     const values = onSubmit.mock.calls[0][0]
     expect(values.name).toBe('Barolo')
     expect(values.quantity).toBe(1)
+    expect(screen.getByRole('textbox', { name: /quantity/i })).toBeInTheDocument()
     expect(values.bottle_size).toBe('75cl')
   })
 
@@ -131,5 +132,41 @@ describe('WineForm', () => {
     expect(screen.getByRole('textbox', { name: /wine name/i })).toHaveValue('Edit me')
     expect(screen.getByRole('textbox', { name: /start year/i })).toHaveValue('2025')
     expect(screen.getByRole('textbox', { name: /end year/i })).toHaveValue('2030')
+  })
+
+  it('edits a finished wine without touching the number of bottles', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+    renderWithProviders(
+      <WineForm
+        wine={{
+          id: 'w-1',
+          name: 'Edit me',
+          wine_type: 'red',
+          grapes: ['Merlot'],
+          vintage: 2020,
+          quantity: 0,
+          price: 30,
+          bottle_size: '75cl',
+          drink_window_start: 2025,
+          drink_window_end: 2030,
+          drink_from_years: 5,
+          drink_window_years: 5,
+          food_pairings: null,
+          photo_url: null,
+          user_id: 'u',
+          winery_id: null,
+          created_at: null,
+          updated_at: null,
+          import_batch_id: null,
+          price_source: null,
+        }}
+        onSubmit={onSubmit}
+      />,
+    )
+    expect(screen.queryByRole('textbox', { name: /quantity/i })).not.toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: /wine name/i }), '!')
+    await user.click(screen.getByRole('button', { name: /update|save/i }))
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
   })
 })
