@@ -1,5 +1,4 @@
 // supabase/functions/sentry-proxy/index.ts
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 
 const SENTRY_HOST = "1fd537c434b91841719c2cbc79a9b4db@o4510690789359616.ingest.de.sentry.io"; // Ersetze dies durch deinen Sentry Host
 const KNOWN_PROJECT_IDS = ["4510690792243280"]; // Liste deiner erlaubten Sentry Projekt-IDs (Sicherheit!)
@@ -19,7 +18,7 @@ function buildCorsHeaders(req: Request): Record<string, string> {
   };
 }
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req);
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders });
@@ -65,6 +64,6 @@ serve(async (req) => {
       headers: corsHeaders,
     });
   } catch (e) {
-    return new Response(JSON.stringify({ error: e.message }), { status: 500, headers: corsHeaders });
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : String(e) }), { status: 500, headers: corsHeaders });
   }
 });

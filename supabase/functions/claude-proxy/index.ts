@@ -1,8 +1,7 @@
 // supabase/functions/claude-proxy/index.ts
-import 'jsr:@supabase/functions-js/edge-runtime.d.ts'
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3"
-import Anthropic from "npm:@anthropic-ai/sdk@0.92.0"
+import 'jsr:@supabase/functions-js@2.121.0/edge-runtime.d.ts'
+import { createClient } from "npm:@supabase/supabase-js@2.121.0"
+import Anthropic from "npm:@anthropic-ai/sdk@1.25.0"
 import { resolveClaudeApiKey } from "./resolveApiKey.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
 
@@ -140,7 +139,7 @@ type ClaudeProxyRequest =
   | WineryEnrichmentRequest
   | OrderParseRequest
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req)
   if (req.method === "OPTIONS") {
     return new Response("ok", { headers: corsHeaders })

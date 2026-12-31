@@ -8,7 +8,7 @@
  * internal Supabase APIs.
  */
 
-import { createClient } from 'jsr:@supabase/supabase-js@2';
+import { createClient } from 'npm:@supabase/supabase-js@2.121.0';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
