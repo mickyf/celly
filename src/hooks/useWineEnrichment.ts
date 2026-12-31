@@ -3,19 +3,34 @@ import { notifications } from '@mantine/notifications'
 import { useTranslation } from 'react-i18next'
 import * as Sentry from '@sentry/react'
 import Fuse from 'fuse.js'
-import { enrichWineData, enrichWineFromImage } from '../lib/claude'
+import { enrichWineData, enrichWineFromImage, findWineOffer, type OfferImage, type WineOffer } from '../lib/claude'
 import { useAddWinery } from './useWineries'
 import { useUpdateWine } from './useWines'
 import { supabase } from '../lib/supabase'
 import { showMutationError } from '../lib/mutationError'
-import type { Database } from '../types/database'
+import type { Database, Json } from '../types/database'
 
 type Wine = Database['public']['Tables']['wines']['Row']
+
+/**
+ * Second step of every enrichment: price and picture from the web. The facts found
+ * in the first step are worth keeping even if this one fails, so it never throws.
+ */
+async function findOfferQuietly(request: Parameters<typeof findWineOffer>[0]): Promise<WineOffer> {
+  try {
+    return await findWineOffer(request)
+  } catch (error) {
+    Sentry.captureException(error, { level: 'warning', tags: { source: 'wine-enrichment', op: 'find-offer' } })
+    return { offer: null, image: null }
+  }
+}
 
 interface EnrichmentResult {
   fieldsUpdated: string[]
   wineryCreated: boolean
   noChanges?: boolean
+  /** Picture found on the web for a wine without one, for the user to confirm. */
+  image?: OfferImage | null
 }
 
 interface BulkEnrichmentResult {
@@ -24,10 +39,11 @@ interface BulkEnrichmentResult {
   failed: number
   skipped: number
   errors: Array<{ wineName: string; error: string }>
+  images: Array<{ wine: Wine; image: OfferImage }>
 }
 
 export const useEnrichWine = () => {
-  const { t } = useTranslation(['wines'])
+  const { t, i18n } = useTranslation(['wines'])
   const queryClient = useQueryClient()
   const addWinery = useAddWinery()
   const updateWine = useUpdateWine()
@@ -146,12 +162,6 @@ export const useEnrichWine = () => {
             fieldsUpdated.push(t('wines:form.sections.drinkingWindow'))
           }
 
-          // Update price if needed
-          if (needsPrice && enrichmentData.price) {
-            updateData.price = enrichmentData.price
-            fieldsUpdated.push(t('wines:form.labels.pricePerBottle'))
-          }
-
           // Update food pairings if needed
           if (needsFoodPairings && enrichmentData.foodPairings) {
             updateData.food_pairings = enrichmentData.foodPairings
@@ -207,10 +217,31 @@ export const useEnrichWine = () => {
             }
           }
 
+          const { offer, image } =
+            needsPrice || !wine.photo_url
+              ? await findOfferQuietly({
+                  wineName: wine.name,
+                  vintage: updateData.vintage ?? wine.vintage,
+                  wineryName:
+                    validWineries.find((w) => w.id === (updateData.winery_id ?? wine.winery_id))?.name ??
+                    enrichmentData.winery?.name ??
+                    null,
+                  bottleSize: wine.bottle_size,
+                  wantImage: !wine.photo_url,
+                  language: i18n.language as 'en' | 'de-CH',
+                })
+              : { offer: null, image: null }
+
+          if (needsPrice && offer) {
+            updateData.price = offer.price
+            updateData.price_source = offer.source as unknown as Json
+            fieldsUpdated.push(t('wines:form.labels.pricePerBottle'))
+          }
+
           // Check if any fields were actually updated
           if (fieldsUpdated.length === 0) {
             span.setStatus({ code: 1, message: 'ok' })
-            return { fieldsUpdated: [], wineryCreated, noChanges: true }
+            return { fieldsUpdated: [], wineryCreated, noChanges: true, image }
           }
 
           // Update the wine (errors tracked in updateWine hook)
@@ -223,13 +254,16 @@ export const useEnrichWine = () => {
           span.setAttribute('enrichment.winery_created', wineryCreated)
           span.setStatus({ code: 1, message: 'ok' })
 
-          return { fieldsUpdated, wineryCreated }
+          return { fieldsUpdated, wineryCreated, image }
         }
       )
     },
-    onSuccess: ({ fieldsUpdated, wineryCreated, noChanges }) => {
+    onSuccess: ({ fieldsUpdated, wineryCreated, noChanges, image }) => {
       queryClient.invalidateQueries({ queryKey: ['wines'] })
       queryClient.invalidateQueries({ queryKey: ['wineries'] })
+
+      // With a picture to confirm, something was found after all.
+      if (noChanges && image) return
 
       if (noChanges) {
         notifications.show({
@@ -279,7 +313,7 @@ export const useEnrichWine = () => {
 }
 
 export const useIdentifyWineByName = () => {
-  const { t } = useTranslation(['wines'])
+  const { t, i18n } = useTranslation(['wines'])
   const addWinery = useAddWinery()
 
   return useMutation({
@@ -347,8 +381,17 @@ export const useIdentifyWineByName = () => {
             })
           }
 
+          const found = await findOfferQuietly({
+            wineName: enrichmentData.name ?? name,
+            vintage: enrichmentData.vintage ?? null,
+            wineryName: enrichmentData.winery?.name ?? null,
+            bottleSize: '75cl',
+            wantImage: true,
+            language: i18n.language as 'en' | 'de-CH',
+          })
+
           span.setStatus({ code: 1, message: 'ok' })
-          return enrichmentData
+          return { ...enrichmentData, ...found }
         },
       )
     },
@@ -369,7 +412,7 @@ export const useIdentifyWineByName = () => {
 }
 
 export const useEnrichWineFromImage = () => {
-  const { t } = useTranslation(['wines'])
+  const { t, i18n } = useTranslation(['wines'])
   const addWinery = useAddWinery()
 
   return useMutation({
@@ -475,8 +518,19 @@ export const useEnrichWineFromImage = () => {
             })
           }
 
+          const { offer } = enrichmentData.name
+            ? await findOfferQuietly({
+                wineName: enrichmentData.name,
+                vintage: enrichmentData.vintage ?? null,
+                wineryName: enrichmentData.winery?.name ?? null,
+                bottleSize: '75cl',
+                wantImage: false,
+                language: i18n.language as 'en' | 'de-CH',
+              })
+            : { offer: null }
+
           span.setStatus({ code: 1, message: 'ok' })
-          return enrichmentData
+          return { ...enrichmentData, offer }
         }
       )
     },
@@ -497,7 +551,7 @@ export const useEnrichWineFromImage = () => {
 }
 
 export const useBulkEnrichWines = () => {
-  const { t } = useTranslation(['wines'])
+  const { t, i18n } = useTranslation(['wines'])
   const queryClient = useQueryClient()
   const addWinery = useAddWinery()
   const updateWine = useUpdateWine()
@@ -532,6 +586,7 @@ export const useBulkEnrichWines = () => {
             failed: 0,
             skipped: 0,
             errors: [],
+            images: [],
           }
 
           // Fetch existing wineries once for all enrichments
@@ -621,11 +676,6 @@ export const useBulkEnrichWines = () => {
                     updateData.drink_window_years = enrichmentData.aging.drinkWindowYears
                   }
 
-                  // Update price if needed
-                  if (needsPrice && enrichmentData.price) {
-                    updateData.price = enrichmentData.price
-                  }
-
                   // Update food pairings if needed
                   if (needsFoodPairings && enrichmentData.foodPairings) {
                     updateData.food_pairings = enrichmentData.foodPairings
@@ -667,6 +717,27 @@ export const useBulkEnrichWines = () => {
                       }
                     }
                   }
+
+                  const { offer, image } =
+                    needsPrice || !wine.photo_url
+                      ? await findOfferQuietly({
+                          wineName: wine.name,
+                          vintage: updateData.vintage ?? wine.vintage,
+                          wineryName:
+                            validWineries.find((w) => w.id === (updateData.winery_id ?? wine.winery_id))?.name ??
+                            enrichmentData.winery?.name ??
+                            null,
+                          bottleSize: wine.bottle_size,
+                          wantImage: !wine.photo_url,
+                          language: i18n.language as 'en' | 'de-CH',
+                        })
+                      : { offer: null, image: null }
+
+                  if (needsPrice && offer) {
+                    updateData.price = offer.price
+                    updateData.price_source = offer.source as unknown as Json
+                  }
+                  if (image) result.images.push({ wine, image })
 
                   // Only update if we have changes
                   if (Object.keys(updateData).length > 0) {

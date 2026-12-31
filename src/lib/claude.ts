@@ -1,6 +1,7 @@
 import * as Sentry from '@sentry/react'
 import type { WineType } from '../constants/wineTypes'
 import type { PairingWine } from './pairableWines'
+import type { PriceSource } from './priceSource'
 import { supabase } from './supabase'
 
 // Telemetry label only — the real model is chosen server-side in the claude-proxy Edge Function.
@@ -43,7 +44,6 @@ export interface WineEnrichmentData {
     countryCode: string // ISO 3166-1 alpha-2
     matchedExistingId?: string // ID of existing winery if matched
   }
-  price?: number
   foodPairings?: string
   confidence: 'high' | 'medium' | 'low'
   explanation: string
@@ -126,8 +126,31 @@ export interface OrderParseResponse {
   explanation: string
 }
 
+export interface OfferImage {
+  base64: string
+  mediaType: string
+  /** The page the picture was found on. */
+  pageUrl: string
+}
+
+/** What a web search found for a wine. Either part can be missing. */
+export interface WineOffer {
+  offer: { price: number; source: PriceSource } | null
+  image: OfferImage | null
+}
+
+interface FindOfferRequest {
+  type: 'find-offer'
+  wineName: string
+  vintage: number | null
+  wineryName: string | null
+  bottleSize: string | null
+  wantImage: boolean
+  language: 'en' | 'de-CH'
+}
+
 async function callClaudeProxy<T>(
-  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest
+  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest
 ): Promise<T> {
   // Use Supabase's built-in functions.invoke() method
   // This automatically includes the auth token from the current session
@@ -473,4 +496,16 @@ export async function parseOrderDocument(file: File): Promise<OrderParseResponse
       }
     },
   )
+}
+
+export async function findWineOffer(request: Omit<FindOfferRequest, 'type'>): Promise<WineOffer> {
+  return Sentry.startSpan(
+    { name: 'claude.findWineOffer', op: 'ai.request', attributes: { 'ai.model': CLAUDE_MODEL } },
+    () => callClaudeProxy<WineOffer>({ type: 'find-offer', ...request }),
+  )
+}
+
+export function offerImageToFile({ base64, mediaType }: OfferImage): File {
+  const bytes = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))
+  return new File([bytes], `wine-web.${mediaType.split('/')[1]}`, { type: mediaType })
 }

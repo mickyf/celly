@@ -19,10 +19,14 @@ import {
   countActiveWineFilters,
   wineNeedsEnrichment,
 } from '../../lib/wineFilters'
+import { WineOfferModal } from '../../components/WineOfferModal'
+import type { OfferImage } from '../../lib/claude'
+import type { Tables } from '../../types/database'
 import { useDisclosure } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
 import { isWineType } from '../../constants/wineTypes'
 
+type Wine = Tables<'wines'>
 type WineSearchParams = Partial<WineFilterValues> & { importBatchId?: string }
 
 export const Route = createFileRoute('/wines/')({
@@ -88,6 +92,8 @@ function WineList() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [deleteOpened, deleteHandlers] = useDisclosure(false)
   const [enrichModalOpened, { open: openEnrichModal, close: closeEnrichModal }] = useDisclosure(false)
+  // Pictures found during bulk enrichment, confirmed one after the other.
+  const [imagesToReview, setImagesToReview] = useState<Array<{ wine: Wine; image: OfferImage }>>([])
   const [enrichProgress, setEnrichProgress] = useState({ current: 0, total: 0 })
 
   // Create normalized data maps for performance optimization
@@ -216,12 +222,15 @@ function WineList() {
     setEnrichProgress({ current: 0, total: winesToEnrich.length })
     openEnrichModal()
 
-    bulkEnrich.mutate({
-      wines: winesToEnrich,
-      onProgress: (current, total) => {
-        setEnrichProgress({ current, total })
+    bulkEnrich.mutate(
+      {
+        wines: winesToEnrich,
+        onProgress: (current, total) => {
+          setEnrichProgress({ current, total })
+        },
       },
-    })
+      { onSuccess: ({ images }) => setImagesToReview(images) },
+    )
   }
 
   // Close modal when enrichment is done
@@ -410,6 +419,16 @@ function WineList() {
           </Group>
         </Stack>
       </Modal>
+
+      {!enrichModalOpened && imagesToReview.length > 0 && (
+        <WineOfferModal
+          key={imagesToReview[0].wine.id}
+          wine={imagesToReview[0].wine}
+          result={{ offer: null, image: imagesToReview[0].image }}
+          imageOnly
+          onClose={() => setImagesToReview((rest) => rest.slice(1))}
+        />
+      )}
 
       <Modal
         opened={enrichModalOpened}

@@ -33,7 +33,8 @@ import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../components/PageHeader'
 import type { BreadcrumbItem } from '../../components/Breadcrumb'
 import { RouteError } from '../../components/RouteError'
-import type { WineEnrichmentData } from '../../lib/claude'
+import { offerImageToFile, type WineEnrichmentData, type WineOffer } from '../../lib/claude'
+import type { Json } from '../../types/database'
 import { toNewVintage } from '../../lib/drinkWindow'
 
 export const Route = createFileRoute('/wines/add')({
@@ -44,7 +45,9 @@ export const Route = createFileRoute('/wines/add')({
   }),
 })
 
-function enrichmentDataToFormValues(data: WineEnrichmentData): Partial<WineFormValues> {
+function enrichmentDataToFormValues(
+  data: WineEnrichmentData & Pick<WineOffer, 'offer'>,
+): Partial<WineFormValues> {
   return {
     name: data.name,
     grapes: data.grapes,
@@ -53,7 +56,8 @@ function enrichmentDataToFormValues(data: WineEnrichmentData): Partial<WineFormV
     winery_id: data.winery?.matchedExistingId,
     drink_from_years: data.aging?.drinkFromYears,
     drink_window_years: data.aging?.drinkWindowYears,
-    price: data.price,
+    price: data.offer?.price,
+    price_source: data.offer?.source as unknown as Json | undefined,
     food_pairings: data.foodPairings,
   }
 }
@@ -74,6 +78,7 @@ function AddWine() {
   const [step, setStep] = useState<'choose' | 'form'>('choose')
   const [prefill, setPrefill] = useState<Partial<WineFormValues>>({})
   const [prefillPhoto, setPrefillPhoto] = useState<File | null>(null)
+  const [photoFromWeb, setPhotoFromWeb] = useState(false)
   const [nameQuery, setNameQuery] = useState('')
   const [cameraOpened, setCameraOpened] = useState(false)
 
@@ -94,6 +99,7 @@ function AddWine() {
 
   const handlePhotoSelected = async (file: File) => {
     setPrefillPhoto(file)
+    setPhotoFromWeb(false)
     try {
       const data = await enrichFromImage.mutateAsync({ file })
       setPrefill(enrichmentDataToFormValues(data))
@@ -115,6 +121,8 @@ function AddWine() {
     try {
       const data = await identifyByName.mutateAsync({ name: trimmed })
       setPrefill({ ...enrichmentDataToFormValues(data), name: data.name || trimmed })
+      setPrefillPhoto(data.image ? offerImageToFile(data.image) : null)
+      setPhotoFromWeb(data.image !== null)
     } catch {
       setPrefill({ name: trimmed })
     } finally {
@@ -198,6 +206,7 @@ function AddWine() {
           <WineForm
             prefill={sourceWine ? toNewVintage(sourceWine) : prefill}
             initialPhoto={prefillPhoto}
+            photoFromWeb={photoFromWeb}
             onSubmit={handleSubmit}
             onCancel={handleBackToChooser}
             isLoading={addWine.isPending || uploadPhoto.isPending}

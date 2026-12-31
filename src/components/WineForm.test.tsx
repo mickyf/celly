@@ -122,6 +122,7 @@ describe('WineForm', () => {
           created_at: null,
           updated_at: null,
           import_batch_id: null,
+          price_source: null,
         }}
       />,
     )

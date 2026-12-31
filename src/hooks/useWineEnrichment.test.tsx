@@ -25,9 +25,11 @@ vi.mock('@mantine/notifications', async () => {
 
 const enrichWineDataMock = vi.fn()
 const enrichWineFromImageMock = vi.fn()
+const findWineOfferMock = vi.fn()
 vi.mock('../lib/claude', () => ({
   enrichWineData: (...a: unknown[]) => enrichWineDataMock(...a),
   enrichWineFromImage: (...a: unknown[]) => enrichWineFromImageMock(...a),
+  findWineOffer: (...a: unknown[]) => findWineOfferMock(...a),
 }))
 
 import { renderHookWithProviders } from '../test/renderHookWithProviders'
@@ -55,6 +57,7 @@ const fullyPopulatedWine = {
   created_at: null,
   updated_at: null,
   import_batch_id: null,
+  price_source: null,
 }
 
 const sparseWine = {
@@ -70,7 +73,10 @@ const sparseWine = {
   food_pairings: null,
 }
 
+const priceSource = { url: 'https://shop.ch/x', originalPrice: 70, originalCurrency: 'CHF' }
+
 beforeEach(() => {
+  findWineOfferMock.mockReset().mockResolvedValue({ offer: null, image: null })
   mockClient.fromMock.mockClear()
   mockClient.authGetUser.mockResolvedValue({
     data: { user: { id: 'test-user-id', email: 't@e.com' } },
@@ -110,12 +116,14 @@ describe('useEnrichWine', () => {
         grapes: ['Nebbiolo'],
         vintage: 2019,
         aging: { drinkFromYears: 5, drinkWindowYears: 10 },
-        price: 70,
         foodPairings: 'Wild boar',
         confidence: 'high',
       },
       error: null,
     })
+
+    const image = { base64: 'AAAA', mediaType: 'image/png', pageUrl: 'https://shop.ch/x' }
+    findWineOfferMock.mockResolvedValueOnce({ offer: { price: 70, source: priceSource }, image })
 
     const wineBuilder = makeQueryBuilder({
       data: { id: 'w-1', vintage: 2019 },
@@ -135,9 +143,32 @@ describe('useEnrichWine', () => {
         drink_from_years: 5,
         drink_window_years: 10,
         price: 70,
+        price_source: priceSource,
         food_pairings: 'Wild boar',
       }),
     )
+    // The search gets the vintage the first step found; the picture waits for the user.
+    expect(findWineOfferMock).toHaveBeenCalledWith(
+      expect.objectContaining({ wineName: 'Barolo', vintage: 2019, wantImage: true }),
+    )
+    expect(out.image).toEqual(image)
+  })
+
+  it('keeps the facts when the web search fails, and never replaces a price', async () => {
+    enrichWineDataMock.mockResolvedValueOnce({
+      enrichmentData: { grapes: ['Nebbiolo'], confidence: 'high' },
+      error: null,
+    })
+    findWineOfferMock.mockRejectedValueOnce(new Error('timeout'))
+    const wineBuilder = makeQueryBuilder({ data: { id: 'w-1' }, error: null })
+    mockClient.setTable('wines', wineBuilder)
+
+    const { result } = renderHookWithProviders(() => useEnrichWine())
+    await result.current.mutateAsync({ wine: { ...sparseWine, price: 25 } })
+
+    const update = vi.mocked(wineBuilder.update).mock.calls[0][0]
+    expect(update).toMatchObject({ grapes: ['Nebbiolo'] })
+    expect(update).not.toHaveProperty('price')
   })
 
   it('uses an existing fuzzy-matched winery when AI returns one', async () => {

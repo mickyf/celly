@@ -252,7 +252,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
 - Models: `claude-opus-5-6` for food pairing, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
-- Dispatches on `body.type`; five types are handled — `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`. Anything else returns `400 Invalid request type`.
+- Dispatches on `body.type`; six types are handled — `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
 - API key resolution (`resolveApiKey.ts`): the caller's own `user_settings.claude_api_key` wins; the global `CLAUDE_API_KEY` secret is the fallback. Blank/whitespace values are treated as absent.
 - CORS is an explicit origin allowlist (`https://celly.pages.dev`, `http://localhost:5173`) with `Vary: Origin`
@@ -271,9 +271,9 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 **AI Wine Enrichment** (`src/lib/claude.ts` - `enrichWineData` function):
 - Frontend sends wine name and existing data to Edge Function
 - Edge Function uses Claude Sonnet 5.6 to automatically fill missing wine data fields
-- Can enrich: grapes, vintage, wine type, drinking window, winery (with intelligent matching), price, and food pairings
+- Can enrich: grapes, vintage, wine type, drinking window, winery (with intelligent matching), and food pairings, searching the web when Claude doesn't know the wine well. Price and picture come from a second request, see **Web Search for Price and Picture**
 - Returns confidence levels: high, medium, low for each enriched field
-- Edge Function validates all returned data (vintage ranges 1800-current year, wine type against the enum, country codes ISO 3166-1 alpha-2, price ranges 0-10000)
+- Edge Function validates all returned data (vintage ranges 1800-current year, wine type against the enum, country codes ISO 3166-1 alpha-2)
 - Winery matching: Handles spelling variations (e.g., "Château" vs "Chateau") to avoid duplicates
 - Food pairings generated in Swiss Standard German (Schweizer Hochdeutsch)
 - Pre-flight validation ensures only wines with missing fields are enriched
@@ -491,6 +491,7 @@ npx supabase db push --remote
 - `20260723130000_add_port_wine_type.sql` — widened that CHECK to include `port`
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
+- `20261231120000_add_price_source.sql` — `price_source` on `wines` plus the trigger that clears it when the price changes
 
 ## Common Patterns
 
@@ -542,6 +543,18 @@ Stored relative to the vintage: `drink_from_years` (years until ready) and `drin
 - "Missing" (enrichment, completeness filter) means the relative values are missing, not the derived years.
 - "Add another vintage" on the wine page opens `/wines/add?copyFrom=<id>`, prefilled through `toNewVintage()`.
 - Enrichment returns `aging: { drinkFromYears, drinkWindowYears }` (`claude-proxy/aging.ts`). A vintage is only taken over if the user typed it (`confirmedVintage()`) or it is printed on the photographed label.
+
+### Web Search for Price and Picture
+
+`find-offer` (`claude-proxy/wineOffer.ts`) searches the web for the price of one bottle in CHF and, if asked, a picture. It is its own request because one Edge Function call may take at most 150 seconds.
+
+- **Never invent a price:** a price only counts with a source URL that was among the search results (`askClaudeWithWeb()` returns them as `pages`). It is rounded to 5 Rappen. `verified` means the price also stands in the page's own product data.
+- `productPage.ts` reads the picture and the price from the page (JSON-LD, `og:image`). The URLs are foreign, so `isPublicHttpsUrl()` checks every address and every redirect; keep it that way.
+- The source is stored in `wines.price_source` (JSONB, read it through `parsePriceSource()`). NULL means the user or an order document set the price. The `clear_stale_price_source` trigger drops the source when the price changes without a new one.
+- Enrichment fills only a missing price and never replaces one. "Search price" on the wine page shows old and new side by side.
+- Picture candidates come from up to 8 pages (`distinctiveWords()` matches the wine without its winery); Claude then looks at them and picks the one that shows the bottle, or none.
+- A picture is only saved after the user confirms it: `WineOfferModal`, or the form when adding a wine. Bulk enrichment queues the pictures and shows them at the end.
+- If the search fails, the enriched facts are saved anyway (`findOfferQuietly()`).
 
 ### Merging Duplicate Records
 

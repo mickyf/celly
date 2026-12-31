@@ -262,6 +262,7 @@ export type Database = {
           name: string
           photo_url: string | null
           price: number | null
+          price_source: Json | null
           quantity: number | null
           updated_at: string | null
           user_id: string
@@ -283,6 +284,7 @@ export type Database = {
           name: string
           photo_url?: string | null
           price?: number | null
+          price_source?: Json | null
           quantity?: number | null
           updated_at?: string | null
           user_id: string
@@ -304,6 +306,7 @@ export type Database = {
           name?: string
           photo_url?: string | null
           price?: number | null
+          price_source?: Json | null
           quantity?: number | null
           updated_at?: string | null
           user_id?: string

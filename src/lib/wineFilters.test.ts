@@ -22,6 +22,7 @@ const wine = (overrides: Partial<Wine> = {}): Wine => ({
   grapes: ['Pinot Noir'],
   id: 'w-1',
   import_batch_id: null,
+  price_source: null,
   name: 'Test Wine',
   photo_url: null,
   price: 50,

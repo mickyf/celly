@@ -22,7 +22,9 @@ import { useWineries, useAddWinery } from '../hooks/useWineries'
 import { useEnrichWineFromImage } from '../hooks/useWineEnrichment'
 import { useWinePhotoUrl } from '../hooks/useWinePhotoUrl'
 import { CameraCapture } from './CameraCapture'
-import type { Database } from '../types/database'
+import type { Database, Json } from '../types/database'
+import { parsePriceSource } from '../lib/priceSource'
+import { PriceSourceInfo } from './PriceSourceInfo'
 import { DrinkWindowFields } from './DrinkWindowFields'
 import { getCountryOptions } from '../constants/countries'
 import { BOTTLE_SIZE_OPTIONS } from '../constants/bottleSizes'
@@ -34,6 +36,8 @@ interface WineFormProps {
   wine?: Wine
   prefill?: Partial<WineFormValues>
   initialPhoto?: File | null
+  /** The initial photo comes from the web, so ask the user to check it. */
+  photoFromWeb?: boolean
   onSubmit: (values: WineFormValues, photo?: File, photoCleared?: boolean) => void
   onCancel?: () => void
   isLoading?: boolean
@@ -51,9 +55,11 @@ export interface WineFormValues {
   drink_from_years: number | null
   drink_window_years: number | null
   food_pairings: string | null
+  /** Only set while the price is the one found on the web. */
+  price_source?: Json | null
 }
 
-export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLoading }: WineFormProps) {
+export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, onCancel, isLoading }: WineFormProps) {
   const { t } = useTranslation(['wines', 'common'])
   const { data: wineries } = useWineries()
   const addWinery = useAddWinery()
@@ -76,6 +82,9 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
   const [newWineryName, setNewWineryName] = useState('')
   const [newWineryCountry, setNewWineryCountry] = useState<string | null>(null)
   const enrichFromImage = useEnrichWineFromImage()
+  const [foundPrice, setFoundPrice] = useState<{ price: number | null; source: Json } | null>(() =>
+    prefill?.price_source ? { price: prefill.price ?? null, source: prefill.price_source } : null,
+  )
 
   const countryOptions = useMemo(() => getCountryOptions(t), [t])
   const wineTypeOptions = useMemo(() => getWineTypeOptions(t), [t])
@@ -168,19 +177,29 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
           wine_type: data.wineType || form.values.wine_type,
           grapes: data.grapes || form.values.grapes,
           vintage: data.vintage || form.values.vintage,
-          price: data.price ? Number(data.price) : form.values.price,
+          price: form.values.price ?? data.offer?.price ?? null,
           drink_from_years: data.aging?.drinkFromYears ?? form.values.drink_from_years,
           drink_window_years: data.aging?.drinkWindowYears ?? form.values.drink_window_years,
           food_pairings: data.foodPairings || form.values.food_pairings,
         })
+        if (data.offer && form.values.price == null) {
+          setFoundPrice({ price: data.offer.price, source: data.offer.source as unknown as Json })
+        }
       }
     } catch {
       // handled in mutation onError
     }
   }
 
+  const webPriceSource = foundPrice && foundPrice.price === form.values.price ? foundPrice.source : null
+  const shownPriceSource = parsePriceSource(webPriceSource ?? undefined)
+
   const handleSubmit = (values: WineFormValues) => {
-    onSubmit(values, photoFile || undefined, photoCleared)
+    onSubmit(
+      webPriceSource ? { ...values, price_source: webPriceSource } : values,
+      photoFile || undefined,
+      photoCleared,
+    )
   }
 
   const handleAddWinery = async () => {
@@ -270,6 +289,11 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
                       {t('wines:form.buttons.removePhoto')}
                     </Button>
                   </Group>
+                  {photoFromWeb && photoFile === initialPhoto && (
+                    <Text size="sm" c="dimmed" mt="xs">
+                      {t('wines:offer.checkPhoto')}
+                    </Text>
+                  )}
                 </div>
               ) : (
                 <Stack gap="md">
@@ -402,6 +426,7 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
                 min={0}
                 {...form.getInputProps('price')}
               />
+              {shownPriceSource && <PriceSourceInfo source={shownPriceSource} />}
 
               <Select
                 label={t('wines:form.labels.bottleSize')}

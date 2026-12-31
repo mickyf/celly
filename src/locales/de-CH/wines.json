@@ -455,5 +455,21 @@
     "button": "Weiteren Jahrgang erfassen",
     "title": "Weiteren Jahrgang erfassen",
     "subtitle": "Alles ausser Jahrgang, Anzahl und Preis wird übernommen"
+  },
+  "offer": {
+    "searchPrice": "Preis suchen",
+    "searchPriceAndImage": "Preis und Bild suchen",
+    "takePrice": "Diesen Preis übernehmen",
+    "takeImage": "Dieses Bild übernehmen",
+    "noPrice": "Kein verlässlicher Preis gefunden.",
+    "discard": "Verwerfen",
+    "apply": "Übernehmen",
+    "checkPhoto": "Bild aus dem Web. Bitte prüfen Sie, ob es den richtigen Wein zeigt.",
+    "error": "Suche fehlgeschlagen"
+  },
+  "priceSource": {
+    "button": "Herkunft des Preises",
+    "found": "Gefunden auf",
+    "verified": "auf der Seite bestätigt"
   }
 }

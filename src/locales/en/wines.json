@@ -455,5 +455,21 @@
     "button": "Add Another Vintage",
     "title": "Add Another Vintage",
     "subtitle": "Everything is copied except vintage, quantity and price"
+  },
+  "offer": {
+    "searchPrice": "Search price",
+    "searchPriceAndImage": "Search price and picture",
+    "takePrice": "Use this price",
+    "takeImage": "Use this picture",
+    "noPrice": "No reliable price found.",
+    "discard": "Discard",
+    "apply": "Apply",
+    "checkPhoto": "Picture from the web. Please check that it shows the right wine.",
+    "error": "Search failed"
+  },
+  "priceSource": {
+    "button": "Where this price comes from",
+    "found": "Found on",
+    "verified": "confirmed on the page"
   }
 }

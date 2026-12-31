@@ -26,6 +26,7 @@ import {
   IconMinus,
   IconSparkles,
   IconCopyPlus,
+  IconWorldSearch,
   IconGitMerge,
   IconMapPin,
 } from '@tabler/icons-react'
@@ -45,6 +46,11 @@ import {
   useAddStockMovement,
 } from '../../../hooks/useStockMovements'
 import { useEnrichWine } from '../../../hooks/useWineEnrichment'
+import { useFindWineOffer } from '../../../hooks/useWineOffer'
+import { PriceSourceButton } from '../../../components/PriceSourceInfo'
+import { WineOfferModal } from '../../../components/WineOfferModal'
+import type { WineOffer } from '../../../lib/claude'
+import { parsePriceSource } from '../../../lib/priceSource'
 import { useWinePhotoUrl } from '../../../hooks/useWinePhotoUrl'
 import { RouteError } from '../../../components/RouteError'
 import { useDisclosure } from '@mantine/hooks'
@@ -79,7 +85,7 @@ export const Route = createFileRoute('/wines/$id/')({
 })
 
 function WineDetail() {
-  const { t } = useTranslation(['wines', 'common'])
+  const { t, i18n } = useTranslation(['wines', 'common'])
   const { id } = Route.useParams()
   const search = Route.useSearch()
   const navigate = useNavigate()
@@ -100,6 +106,8 @@ function WineDetail() {
   const deleteNote = useDeleteTastingNote()
   const addStockMovement = useAddStockMovement()
   const enrichWine = useEnrichWine()
+  const findOffer = useFindWineOffer()
+  const [found, setFound] = useState<{ result: WineOffer; imageOnly: boolean } | null>(null)
 
   // Get country information for winery
   const wineryCountry = useMemo(() => {
@@ -252,7 +260,29 @@ function WineDetail() {
 
   const handleEnrichWine = async () => {
     if (!wine) return
-    await enrichWine.mutateAsync({ wine })
+    try {
+      const { image } = await enrichWine.mutateAsync({ wine })
+      if (image) setFound({ result: { offer: null, image }, imageOnly: true })
+    } catch {
+      // handled in mutation onError
+    }
+  }
+
+  const handleFindOffer = async () => {
+    if (!wine) return
+    try {
+      const result = await findOffer.mutateAsync({
+        wineName: wine.name,
+        vintage: wine.vintage,
+        wineryName: winery?.name ?? null,
+        bottleSize: wine.bottle_size,
+        wantImage: !wine.photo_url,
+        language: i18n.language as 'en' | 'de-CH',
+      })
+      setFound({ result, imageOnly: false })
+    } catch {
+      // handled in mutation onError
+    }
   }
 
   // Calculate if enrichment is possible
@@ -290,8 +320,18 @@ function WineDetail() {
     currentYear >= wine.drink_window_start &&
     currentYear <= wine.drink_window_end
 
+  const priceSource = parsePriceSource(wine.price_source)
+
   return (
     <>
+      {found && (
+        <WineOfferModal
+          wine={wine}
+          result={found.result}
+          imageOnly={found.imageOnly}
+          onClose={() => setFound(null)}
+        />
+      )}
       <Container size="lg">
         <Stack gap="xl">
           {/* Page Header with Back Button and Breadcrumbs */}
@@ -527,16 +567,26 @@ function WineDetail() {
                   </Group>
                 </div>
 
-                {wine.price && (
-                  <div>
-                    <Text size="sm" c="dimmed" tt="uppercase" fw={700}>
-                      {t('wines:detail.sections.pricePerBottle')}
+                <div>
+                  <Text size="sm" c="dimmed" tt="uppercase" fw={700}>
+                    {t('wines:detail.sections.pricePerBottle')}
+                  </Text>
+                  <Group gap="sm" mt="xs">
+                    <Text size="md" c={wine.price ? undefined : 'dimmed'}>
+                      {wine.price ? `CHF ${wine.price.toFixed(2)}` : t('wines:detail.notSpecified')}
                     </Text>
-                    <Text size="md" mt="xs">
-                      CHF {wine.price.toFixed(2)}
-                    </Text>
-                  </div>
-                )}
+                    {priceSource && <PriceSourceButton source={priceSource} />}
+                    <Button
+                      variant="subtle"
+                      size="compact-sm"
+                      leftSection={<IconWorldSearch size={16} />}
+                      onClick={handleFindOffer}
+                      loading={findOffer.isPending}
+                    >
+                      {wine.photo_url ? t('wines:offer.searchPrice') : t('wines:offer.searchPriceAndImage')}
+                    </Button>
+                  </Group>
+                </div>
 
                 {wine.drink_from_years !== null && wine.drink_window_years !== null && (
                   <div>
