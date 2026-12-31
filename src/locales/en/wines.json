@@ -85,7 +85,9 @@
     "modalAdd": "Add Tasting Note",
     "increaseQuantity": "Add one bottle",
     "decreaseQuantity": "Remove one bottle",
-    "placeInCellar": "Place in cellar"
+    "placeInCellar": "Place in cellar",
+    "windowWithoutVintage": "Vintage unknown",
+    "relativeWindow": "Ready after {{from}} years, then for {{years}} years"
   },
   "add": {
     "title": "Add Wine",
@@ -139,7 +141,9 @@
       "cellarName": "Cellar Name",
       "shelf": "Shelf",
       "row": "Row",
-      "column": "Column"
+      "column": "Column",
+      "drinkFromYears": "Ready after (years)",
+      "drinkWindowYears": "Drinking window (years)"
     },
     "placeholders": {
       "wineName": "e.g., Château Margaux",
@@ -157,14 +161,17 @@
       "cellarName": "e.g., Main Cellar",
       "shelf": "e.g., 2",
       "row": "e.g., 3",
-      "column": "e.g., 4"
+      "column": "e.g., 4",
+      "drinkFromYears": "e.g., 3",
+      "drinkWindowYears": "e.g., 6"
     },
     "descriptions": {
       "winery": "Associate this wine with a winery",
       "grapeVarieties": "Add multiple grape varieties",
       "bottleSize": "Standard bottle size is 75cl",
       "drinkingWindow": "When is this wine expected to be at its best?",
-      "foodPairings": "Recommended dishes and ingredients that pair well with this wine"
+      "foodPairings": "Recommended dishes and ingredients that pair well with this wine",
+      "drinkWindowNeedsVintage": "Enter the vintage to see the calendar years. Until then, only the years after the harvest are saved."
     },
     "buttons": {
       "removePhoto": "Remove Photo",
@@ -177,9 +184,9 @@
       "nameRequired": "Name is required",
       "quantityMin": "Quantity must be at least 1",
       "invalidVintage": "Please enter a valid vintage year",
-      "invalidYear": "Invalid year",
-      "startBeforeEnd": "Start year must be before end year",
-      "endAfterStart": "End year must be after start year"
+      "endAfterStart": "End year must be after start year",
+      "startBeforeVintage": "The window can't start before the vintage",
+      "drinkWindowIncomplete": "Please fill in both values or neither"
     }
   },
   "card": {
@@ -443,5 +450,10 @@
       "dessert": "Dessert",
       "port": "Port"
     }
+  },
+  "newVintage": {
+    "button": "Add Another Vintage",
+    "title": "Add Another Vintage",
+    "subtitle": "Everything is copied except vintage, quantity and price"
   }
 }

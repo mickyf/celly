@@ -33,9 +33,10 @@ export interface WineEnrichmentData {
   grapes?: string[]
   wineType?: WineType
   vintage?: number
-  drinkingWindow?: {
-    start: number
-    end: number
+  /** Relative to the vintage, see `src/lib/drinkWindow.ts`. */
+  aging?: {
+    drinkFromYears: number
+    drinkWindowYears: number
   }
   winery?: {
     name: string

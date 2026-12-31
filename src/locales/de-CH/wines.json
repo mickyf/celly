@@ -85,7 +85,9 @@
     "modalAdd": "Degustationsnotiz hinzufügen",
     "increaseQuantity": "Eine Flasche hinzufügen",
     "decreaseQuantity": "Eine Flasche entfernen",
-    "placeInCellar": "Im Keller platzieren"
+    "placeInCellar": "Im Keller platzieren",
+    "windowWithoutVintage": "Jahrgang unbekannt",
+    "relativeWindow": "Trinkreif nach {{from}} Jahren, danach {{years}} Jahre lang"
   },
   "addChooser": {
     "title": "Wein hinzufügen",
@@ -139,7 +141,9 @@
       "cellarName": "Keller Name",
       "shelf": "Regal",
       "row": "Reihe",
-      "column": "Spalte"
+      "column": "Spalte",
+      "drinkFromYears": "Trinkreif nach (Jahren)",
+      "drinkWindowYears": "Trinkfenster (Jahre)"
     },
     "placeholders": {
       "wineName": "z.B. Château Margaux",
@@ -157,14 +161,17 @@
       "cellarName": "z.B. Hauptkeller",
       "shelf": "z.B. 2",
       "row": "z.B. 3",
-      "column": "z.B. 4"
+      "column": "z.B. 4",
+      "drinkFromYears": "z.B. 3",
+      "drinkWindowYears": "z.B. 6"
     },
     "descriptions": {
       "winery": "Diesen Wein einem Weingut zuordnen",
       "grapeVarieties": "Mehrere Rebsorten hinzufügen",
       "bottleSize": "Standardflasche ist 75cl",
       "drinkingWindow": "Wann wird dieser Wein voraussichtlich am besten sein?",
-      "foodPairings": "Empfohlene Gerichte und Zutaten, die gut zu diesem Wein passen"
+      "foodPairings": "Empfohlene Gerichte und Zutaten, die gut zu diesem Wein passen",
+      "drinkWindowNeedsVintage": "Mit einem Jahrgang sehen Sie hier die Kalenderjahre. Bis dahin werden nur die Jahre ab der Ernte gespeichert."
     },
     "buttons": {
       "removePhoto": "Foto entfernen",
@@ -177,9 +184,9 @@
       "nameRequired": "Name ist erforderlich",
       "quantityMin": "Anzahl muss mindestens 1 sein",
       "invalidVintage": "Bitte geben Sie einen gültigen Jahrgang ein",
-      "invalidYear": "Ungültiges Jahr",
-      "startBeforeEnd": "Startjahr muss vor dem Endjahr liegen",
-      "endAfterStart": "Endjahr muss nach dem Startjahr liegen"
+      "endAfterStart": "Endjahr muss nach dem Startjahr liegen",
+      "startBeforeVintage": "Das Trinkfenster kann nicht vor dem Jahrgang beginnen",
+      "drinkWindowIncomplete": "Bitte beide Werte ausfüllen oder keinen"
     }
   },
   "card": {
@@ -443,5 +450,10 @@
       "dessert": "Dessertwein",
       "port": "Portwein"
     }
+  },
+  "newVintage": {
+    "button": "Weiteren Jahrgang erfassen",
+    "title": "Weiteren Jahrgang erfassen",
+    "subtitle": "Alles ausser Jahrgang, Anzahl und Preis wird übernommen"
   }
 }

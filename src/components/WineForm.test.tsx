@@ -42,17 +42,45 @@ describe('WineForm', () => {
     renderWithProviders(<WineForm onSubmit={onSubmit} />)
     await user.type(screen.getByRole('textbox', { name: /wine name/i }), 'Test')
 
+    await user.type(screen.getByRole('textbox', { name: /^vintage/i }), '2020')
     await user.type(screen.getByRole('textbox', { name: /start year/i }), '2030')
     await user.type(screen.getByRole('textbox', { name: /end year/i }), '2025')
 
     await user.click(screen.getByRole('button', { name: /^add wine$/i }))
 
     expect(onSubmit).not.toHaveBeenCalled()
-    // Both start and end inputs surface a complementary error message.
-    expect(
-      screen.getAllByText(/start year must be before end year|end year must be after/i)
-        .length,
-    ).toBeGreaterThan(0)
+    expect(screen.getByText(/end year must be after/i)).toBeInTheDocument()
+  })
+
+  it('submits typed calendar years relative to the vintage, even with Enter', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+
+    renderWithProviders(<WineForm onSubmit={onSubmit} />)
+    await user.type(screen.getByRole('textbox', { name: /wine name/i }), 'Test')
+    await user.type(screen.getByRole('textbox', { name: /^vintage/i }), '2022')
+    await user.type(screen.getByRole('textbox', { name: /start year/i }), '2025')
+    await user.type(screen.getByRole('textbox', { name: /end year/i }), '2032{Enter}')
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({
+      vintage: 2022,
+      drink_from_years: 3,
+      drink_window_years: 7,
+    })
+  })
+
+  it('rejects half a drinking window', async () => {
+    const user = userEvent.setup()
+    const onSubmit = vi.fn()
+
+    renderWithProviders(<WineForm onSubmit={onSubmit} />)
+    await user.type(screen.getByRole('textbox', { name: /wine name/i }), 'Test')
+    await user.type(screen.getByRole('textbox', { name: /ready after/i }), '3')
+    await user.click(screen.getByRole('button', { name: /^add wine$/i }))
+
+    expect(onSubmit).not.toHaveBeenCalled()
+    expect(screen.getByText(/both values or neither/i)).toBeInTheDocument()
   })
 
   it('submits a valid wine with the default 75cl bottle size and quantity 1', async () => {
@@ -85,6 +113,8 @@ describe('WineForm', () => {
           bottle_size: '75cl',
           drink_window_start: 2025,
           drink_window_end: 2030,
+          drink_from_years: 5,
+          drink_window_years: 5,
           food_pairings: null,
           photo_url: null,
           user_id: 'u',
@@ -98,5 +128,7 @@ describe('WineForm', () => {
 
     expect(screen.getByRole('button', { name: /update wine/i })).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: /wine name/i })).toHaveValue('Edit me')
+    expect(screen.getByRole('textbox', { name: /start year/i })).toHaveValue('2025')
+    expect(screen.getByRole('textbox', { name: /end year/i })).toHaveValue('2030')
   })
 })

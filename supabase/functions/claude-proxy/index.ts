@@ -2,6 +2,7 @@
 import 'jsr:@supabase/functions-js@2.121.0/edge-runtime.d.ts'
 import { createClient } from "npm:@supabase/supabase-js@2.121.0"
 import Anthropic from "npm:@anthropic-ai/sdk@1.25.0"
+import { confirmedVintage, parseAging, toDrinkingWindow } from "./aging.ts"
 import { askClaude, PAIRING_MODEL } from "./askClaude.ts"
 import {
   buildFoodPairingPrompt,
@@ -285,8 +286,8 @@ Please identify the wine and provide:
 1. Canonical wine name as it should be written officially — fix typos, casing, and accents in the user's input (e.g., "chateu margauux" → "Château Margaux"). Include the producer/cuvée but exclude the vintage year.
 2. Grape varieties used in this wine
 3. Wine type / colour — one of: red, white, rose, sparkling, dessert, port
-4. Vintage year (if not already provided and if it's a specific wine)
-5. Recommended drinking window (earliest and latest year to drink this wine, considering the current year is ${currentYear})
+4. Vintage year, only if it is part of the name above. Never guess one
+5. Recommended drinking window relative to the vintage: after how many years this wine is ready to drink, and how many years it then stays at its best. Give these for the wine in general if the vintage is unknown; adjust them if the vintage is known and was unusual
 6. Winery name and country of origin (use ISO 3166-1 alpha-2 country code)
 7. Approximate retail price per bottle in USD (only if you can provide a reasonable estimate based on the wine's reputation and vintage)
 8. Food pairing recommendations IN SWISS STANDARD GERMAN (Schweizer Hochdeutsch) - suggest dishes, ingredients, and cuisines that pair well with this wine based on its characteristics. Use Swiss Standard German, NOT dialect.
@@ -297,9 +298,9 @@ Return your response as a JSON object with this exact structure:
   "grapes": ["Cabernet Sauvignon", "Merlot"],
   "wineType": "red",
   "vintage": 2015,
-  "drinkingWindow": {
-    "start": 2020,
-    "end": 2035
+  "aging": {
+    "drinkFromYears": 5,
+    "drinkWindowYears": 15
   },
   "winery": {
     "name": "Château Example",
@@ -316,7 +317,7 @@ Important guidelines:
 - wineType must be exactly one of: ${WINE_TYPES.join(", ")}
 - If the wine name is too generic (e.g., just "Merlot") or you cannot identify it, set confidence to "low"
 - Vintage should be between 1800 and 2030
-- Drinking window start must be less than end
+- aging uses whole numbers of years, not calendar years. A wine meant to be drunk young has drinkFromYears 0 or 1
 - Country codes must be valid ISO 3166-1 alpha-2 codes (2 letters, uppercase)
 - Valid country codes: ${WINE_COUNTRIES.join(", ")}
 - Price should be a reasonable retail price estimate in USD (positive number, typically between 10 and 10000 for most wines)
@@ -367,25 +368,17 @@ Important guidelines:
   }
 
   // Validate vintage
-  if (
-    parsedResponse.vintage &&
-    typeof parsedResponse.vintage === "number" &&
-    parsedResponse.vintage >= 1800 &&
-    parsedResponse.vintage <= 2030
-  ) {
-    enrichmentData.vintage = parsedResponse.vintage
+  const vintage = confirmedVintage(parsedResponse.vintage, wineName, existingVintage)
+  if (vintage && vintage >= 1800 && vintage <= currentYear + 1) {
+    enrichmentData.vintage = vintage
   }
 
-  // Validate drinking window
-  if (
-    parsedResponse.drinkingWindow &&
-    typeof parsedResponse.drinkingWindow.start === "number" &&
-    typeof parsedResponse.drinkingWindow.end === "number" &&
-    parsedResponse.drinkingWindow.start < parsedResponse.drinkingWindow.end
-  ) {
-    enrichmentData.drinkingWindow = {
-      start: parsedResponse.drinkingWindow.start,
-      end: parsedResponse.drinkingWindow.end,
+  // Validate the drinking window. The absolute years are only for older app versions.
+  const aging = parseAging(parsedResponse.aging)
+  if (aging) {
+    enrichmentData.aging = aging
+    if (typeof enrichmentData.vintage === "number") {
+      enrichmentData.drinkingWindow = toDrinkingWindow(aging, enrichmentData.vintage)
     }
   }
 
@@ -511,8 +504,8 @@ Please identify the wine and provide:
 1. Exact wine name (including producer/brand and specific label name)
 2. Grape varieties used in this wine
 3. Wine type / colour — one of: red, white, rose, sparkling, dessert, port
-4. Vintage year (if clearly visible or identifiable from the label)
-5. Recommended drinking window (earliest and latest year to drink this wine, considering the current year is ${currentYear})
+4. Vintage year, only if it is printed on the bottle. Never guess one
+5. Recommended drinking window relative to the vintage: after how many years this wine is ready to drink, and how many years it then stays at its best. Give these for the wine in general if the vintage is unknown; adjust them if the vintage is known and was unusual
 6. Winery name and country of origin (use ISO 3166-1 alpha-2 country code)
 7. Approximate retail price per bottle in USD (only if you can provide a reasonable estimate)
 8. Food pairing recommendations IN SWISS STANDARD GERMAN (Schweizer Hochdeutsch) - suggest dishes, ingredients, and cuisines. Use Swiss Standard German, NOT dialect.
@@ -523,9 +516,9 @@ Return your response as a JSON object with this exact structure:
   "grapes": ["Cabernet Sauvignon", "Merlot"],
   "wineType": "red",
   "vintage": 2015,
-  "drinkingWindow": {
-    "start": 2020,
-    "end": 2035
+  "aging": {
+    "drinkFromYears": 5,
+    "drinkWindowYears": 15
   },
   "winery": {
     "name": "Château Margaux",
@@ -589,21 +582,17 @@ Important guidelines:
     parsedResponse.vintage &&
     typeof parsedResponse.vintage === "number" &&
     parsedResponse.vintage >= 1800 &&
-    parsedResponse.vintage <= 2030
+    parsedResponse.vintage <= currentYear + 1
   ) {
     enrichmentData.vintage = parsedResponse.vintage
   }
 
-  // Validate drinking window
-  if (
-    parsedResponse.drinkingWindow &&
-    typeof parsedResponse.drinkingWindow.start === "number" &&
-    typeof parsedResponse.drinkingWindow.end === "number" &&
-    parsedResponse.drinkingWindow.start < parsedResponse.drinkingWindow.end
-  ) {
-    enrichmentData.drinkingWindow = {
-      start: parsedResponse.drinkingWindow.start,
-      end: parsedResponse.drinkingWindow.end,
+  // Validate the drinking window. The absolute years are only for older app versions.
+  const aging = parseAging(parsedResponse.aging)
+  if (aging) {
+    enrichmentData.aging = aging
+    if (typeof enrichmentData.vintage === "number") {
+      enrichmentData.drinkingWindow = toDrinkingWindow(aging, enrichmentData.vintage)
     }
   }
 

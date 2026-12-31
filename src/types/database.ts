@@ -251,8 +251,10 @@ export type Database = {
         Row: {
           bottle_size: string | null
           created_at: string | null
+          drink_from_years: number | null
           drink_window_end: number | null
           drink_window_start: number | null
+          drink_window_years: number | null
           food_pairings: string | null
           grapes: string[]
           id: string
@@ -270,8 +272,10 @@ export type Database = {
         Insert: {
           bottle_size?: string | null
           created_at?: string | null
+          drink_from_years?: number | null
           drink_window_end?: number | null
           drink_window_start?: number | null
+          drink_window_years?: number | null
           food_pairings?: string | null
           grapes?: string[]
           id?: string
@@ -289,8 +293,10 @@ export type Database = {
         Update: {
           bottle_size?: string | null
           created_at?: string | null
+          drink_from_years?: number | null
           drink_window_end?: number | null
           drink_window_start?: number | null
+          drink_window_years?: number | null
           food_pairings?: string | null
           grapes?: string[]
           id?: string

@@ -14,6 +14,8 @@ const wine = (overrides: Partial<Wine> = {}): Wine => ({
   created_at: null,
   drink_window_end: null,
   drink_window_start: null,
+  drink_from_years: null,
+  drink_window_years: null,
   food_pairings: null,
   grapes: [],
   id: 'w-existing',

@@ -68,7 +68,7 @@ export function applyWineFilters(
     if (filters.dataCompleteness !== 'all') {
       const hasGrapes = !!wine.grapes && wine.grapes.length > 0
       const hasVintage = wine.vintage !== null
-      const hasDrinkWindow = wine.drink_window_start !== null && wine.drink_window_end !== null
+      const hasDrinkWindow = wine.drink_from_years !== null && wine.drink_window_years !== null
       const hasWinery = wine.winery_id !== null
       const hasPrice = wine.price !== null
 
@@ -118,7 +118,7 @@ export function getDrinkWindowStatus(
 export function wineNeedsEnrichment(wine: Wine): boolean {
   const needsGrapes = !wine.grapes || wine.grapes.length === 0
   const needsVintage = wine.vintage === null
-  const needsDrinkWindow = wine.drink_window_start === null || wine.drink_window_end === null
+  const needsDrinkWindow = wine.drink_from_years === null || wine.drink_window_years === null
   const needsWinery = wine.winery_id === null
   const needsPrice = wine.price === null
   const needsFoodPairings = !wine.food_pairings || wine.food_pairings.trim().length === 0

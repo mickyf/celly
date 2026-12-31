@@ -24,6 +24,8 @@ const baseWine: Wine = {
   bottle_size: '75cl',
   drink_window_start: 2025,
   drink_window_end: 2030,
+  drink_from_years: 5,
+  drink_window_years: 5,
   food_pairings: null,
   photo_url: 'user-1/w-1.jpg',
   user_id: 'u',

@@ -55,7 +55,7 @@ export const useEnrichWine = () => {
           const needsGrapes = !wine.grapes || wine.grapes.length === 0
           const needsVintage = wine.vintage === null
           const needsDrinkWindow =
-            wine.drink_window_start === null || wine.drink_window_end === null
+            wine.drink_from_years === null || wine.drink_window_years === null
           const needsWinery = wine.winery_id === null
           const needsPrice = wine.price === null
           const needsFoodPairings = !wine.food_pairings || wine.food_pairings.trim().length === 0
@@ -140,9 +140,9 @@ export const useEnrichWine = () => {
           }
 
           // Update drinking window if needed
-          if (needsDrinkWindow && enrichmentData.drinkingWindow) {
-            updateData.drink_window_start = enrichmentData.drinkingWindow.start
-            updateData.drink_window_end = enrichmentData.drinkingWindow.end
+          if (needsDrinkWindow && enrichmentData.aging) {
+            updateData.drink_from_years = enrichmentData.aging.drinkFromYears
+            updateData.drink_window_years = enrichmentData.aging.drinkWindowYears
             fieldsUpdated.push(t('wines:form.sections.drinkingWindow'))
           }
 
@@ -567,7 +567,7 @@ export const useBulkEnrichWines = () => {
                   const needsGrapes = !wine.grapes || wine.grapes.length === 0
                   const needsVintage = wine.vintage === null
                   const needsDrinkWindow =
-                    wine.drink_window_start === null || wine.drink_window_end === null
+                    wine.drink_from_years === null || wine.drink_window_years === null
                   const needsWinery = wine.winery_id === null
                   const needsPrice = wine.price === null
                   const needsFoodPairings = !wine.food_pairings || wine.food_pairings.trim().length === 0
@@ -616,9 +616,9 @@ export const useBulkEnrichWines = () => {
                   }
 
                   // Update drinking window if needed
-                  if (needsDrinkWindow && enrichmentData.drinkingWindow) {
-                    updateData.drink_window_start = enrichmentData.drinkingWindow.start
-                    updateData.drink_window_end = enrichmentData.drinkingWindow.end
+                  if (needsDrinkWindow && enrichmentData.aging) {
+                    updateData.drink_from_years = enrichmentData.aging.drinkFromYears
+                    updateData.drink_window_years = enrichmentData.aging.drinkWindowYears
                   }
 
                   // Update price if needed

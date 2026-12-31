@@ -490,6 +490,7 @@ npx supabase db push --remote
 - `20260723120000_add_wine_type.sql` — `wine_type` column + CHECK constraint + index
 - `20260723130000_add_port_wine_type.sql` — widened that CHECK to include `port`
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
+- `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 
 ## Common Patterns
 
@@ -531,6 +532,16 @@ The same list is duplicated in two other places that cannot import it — keep t
 2. `WINE_TYPES` in `supabase/functions/claude-proxy/index.ts` (Deno, validates enrichment + import output)
 
 Labels live under `wines:wineType.options.*` in both locales. The column is nullable — an unset type counts as incomplete for `wineNeedsEnrichment()`.
+
+### Drinking Window
+
+Stored relative to the vintage: `drink_from_years` (years until ready) and `drink_window_years` (how long it then lasts). `drink_window_start` / `drink_window_end` are derived by the `derive_drink_window` trigger, so **read them, but never write them**; the trigger only still accepts absolute years for app versions from before the change. Without a vintage both are NULL, on purpose.
+
+- `getDrinkWindow()` (`src/lib/drinkWindow.ts`) is the same rule for the form preview.
+- `DrinkWindowFields.tsx` lets the user enter either side and converts calendar years on blur/Enter.
+- "Missing" (enrichment, completeness filter) means the relative values are missing, not the derived years.
+- "Add another vintage" on the wine page opens `/wines/add?copyFrom=<id>`, prefilled through `toNewVintage()`.
+- Enrichment returns `aging: { drinkFromYears, drinkWindowYears }` (`claude-proxy/aging.ts`). A vintage is only taken over if the user typed it (`confirmedVintage()`) or it is printed on the photographed label.
 
 ### Merging Duplicate Records
 
@@ -724,7 +735,7 @@ Semantics (see `src/routes/wines/index.tsx`):
 - Text search: case-insensitive `includes()`
 - Arrays (grapes, bottle sizes): `some()` for OR logic within filter
 - Ranges: check both min and max boundaries
-- Drinking window: calculate `isReady`, `isFuture`, `isPast` based on current year
+- Drinking window (derived calendar years): calculate `isReady`, `isFuture`, `isPast` based on current year
 - Data completeness: 'complete' wines have winery, grapes, vintage, drinking window, and price; 'incomplete' wines are missing at least one (useful for identifying wines needing AI enrichment). Note `wineNeedsEnrichment()` uses a *wider* set — it also counts missing food pairings and wine type.
 - Wine state: defaults to `available`; `drunken` means `quantity === 0`. This default is why the filter count treats `wineState !== 'available'` as active.
 

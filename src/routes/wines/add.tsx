@@ -27,17 +27,21 @@ import { supabase } from '../../lib/supabase'
 import { useEffect, useState, useMemo } from 'react'
 import { WineForm, type WineFormValues } from '../../components/WineForm'
 import { CameraCapture } from '../../components/CameraCapture'
-import { useAddWine, useUploadWinePhoto } from '../../hooks/useWines'
+import { useAddWine, useUploadWinePhoto, useWine } from '../../hooks/useWines'
 import { useEnrichWineFromImage, useIdentifyWineByName } from '../../hooks/useWineEnrichment'
 import { useTranslation } from 'react-i18next'
 import { PageHeader } from '../../components/PageHeader'
 import type { BreadcrumbItem } from '../../components/Breadcrumb'
 import { RouteError } from '../../components/RouteError'
 import type { WineEnrichmentData } from '../../lib/claude'
+import { toNewVintage } from '../../lib/drinkWindow'
 
 export const Route = createFileRoute('/wines/add')({
   component: AddWine,
   errorComponent: RouteError,
+  validateSearch: (search: Record<string, unknown>): { copyFrom?: string } => ({
+    copyFrom: typeof search.copyFrom === 'string' ? search.copyFrom : undefined,
+  }),
 })
 
 function enrichmentDataToFormValues(data: WineEnrichmentData): Partial<WineFormValues> {
@@ -47,8 +51,8 @@ function enrichmentDataToFormValues(data: WineEnrichmentData): Partial<WineFormV
     wine_type: data.wineType,
     vintage: data.vintage,
     winery_id: data.winery?.matchedExistingId,
-    drink_window_start: data.drinkingWindow?.start,
-    drink_window_end: data.drinkingWindow?.end,
+    drink_from_years: data.aging?.drinkFromYears,
+    drink_window_years: data.aging?.drinkWindowYears,
     price: data.price,
     food_pairings: data.foodPairings,
   }
@@ -57,6 +61,9 @@ function enrichmentDataToFormValues(data: WineEnrichmentData): Partial<WineFormV
 function AddWine() {
   const { t } = useTranslation(['wines', 'common'])
   const navigate = useNavigate()
+  // Set by "add another vintage" on the wine page.
+  const { copyFrom } = Route.useSearch()
+  const { data: sourceWine, isLoading: sourceLoading } = useWine(copyFrom ?? '')
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(true)
   const addWine = useAddWine()
@@ -122,6 +129,10 @@ function AddWine() {
   }
 
   const handleBackToChooser = () => {
+    if (sourceWine) {
+      navigate({ to: '/wines/$id', params: { id: sourceWine.id } })
+      return
+    }
     setStep('choose')
     setPrefill({})
     setPrefillPhoto(null)
@@ -157,7 +168,7 @@ function AddWine() {
     }
   }
 
-  if (loading) {
+  if (loading || sourceLoading) {
     return <AuthSplash />
   }
 
@@ -165,7 +176,7 @@ function AddWine() {
     return <Navigate to="/login" />
   }
 
-  if (step === 'form') {
+  if (step === 'form' || sourceWine) {
     return (
       <Container size="md">
         <Stack gap="xl">
@@ -174,14 +185,18 @@ function AddWine() {
             onBack={handleBackToChooser}
             title={
               <div>
-                <Title order={1}>{t('wines:add.title')}</Title>
-                <Text c="dimmed" size="lg">{t('wines:add.subtitle')}</Text>
+                <Title order={1}>
+                  {sourceWine ? t('wines:newVintage.title') : t('wines:add.title')}
+                </Title>
+                <Text c="dimmed" size="lg">
+                  {sourceWine ? t('wines:newVintage.subtitle') : t('wines:add.subtitle')}
+                </Text>
               </div>
             }
           />
 
           <WineForm
-            prefill={prefill}
+            prefill={sourceWine ? toNewVintage(sourceWine) : prefill}
             initialPhoto={prefillPhoto}
             onSubmit={handleSubmit}
             onCancel={handleBackToChooser}

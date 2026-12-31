@@ -23,6 +23,7 @@ import { useEnrichWineFromImage } from '../hooks/useWineEnrichment'
 import { useWinePhotoUrl } from '../hooks/useWinePhotoUrl'
 import { CameraCapture } from './CameraCapture'
 import type { Database } from '../types/database'
+import { DrinkWindowFields } from './DrinkWindowFields'
 import { getCountryOptions } from '../constants/countries'
 import { BOTTLE_SIZE_OPTIONS } from '../constants/bottleSizes'
 import { getWineTypeOptions } from '../constants/wineTypes'
@@ -47,8 +48,8 @@ export interface WineFormValues {
   quantity: number
   price: number | null
   bottle_size: string | null
-  drink_window_start: number | null
-  drink_window_end: number | null
+  drink_from_years: number | null
+  drink_window_years: number | null
   food_pairings: string | null
 }
 
@@ -98,38 +99,34 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
       quantity: wine?.quantity ?? prefill?.quantity ?? 1,
       price: wine?.price != null ? Number(wine.price) : prefill?.price ?? null,
       bottle_size: wine ? wine.bottle_size : (prefill?.bottle_size ?? '75cl'),
-      drink_window_start: wine?.drink_window_start ?? prefill?.drink_window_start ?? null,
-      drink_window_end: wine?.drink_window_end ?? prefill?.drink_window_end ?? null,
+      drink_from_years: wine?.drink_from_years ?? prefill?.drink_from_years ?? null,
+      drink_window_years: wine?.drink_window_years ?? prefill?.drink_window_years ?? null,
       food_pairings: wine?.food_pairings ?? prefill?.food_pairings ?? null,
     },
     transformValues: (values: WineFormValues) => ({
       ...values,
       price: (typeof values.price === 'string' && values.price === '') ? null : values.price,
-      drink_window_start: (typeof values.drink_window_start === 'string' && values.drink_window_start === '') ? null : values.drink_window_start,
-      drink_window_end: (typeof values.drink_window_end === 'string' && values.drink_window_end === '') ? null : values.drink_window_end,
+      // A cleared NumberInput holds '', which the database would reject.
+      vintage: (typeof values.vintage === 'string' && values.vintage === '') ? null : values.vintage,
     }),
     validate: {
       name: (value) => (value.trim().length > 0 ? null : t('wines:form.validation.nameRequired')),
       quantity: (value) => (value > 0 ? null : t('wines:form.validation.quantityMin')),
       vintage: (value) =>
-        value === null || (value >= 1900 && value <= new Date().getFullYear() + 10)
+        value === null || (typeof value === 'string' && value === '') || (value >= 1900 && value <= new Date().getFullYear() + 10)
           ? null
           : t('wines:form.validation.invalidVintage'),
-      drink_window_start: (value, values) => {
-        if (value === null) return null
-        if (typeof value === 'string' && value === '') return null
-        if (value < 1900) return t('wines:form.validation.invalidYear')
-        if (values.drink_window_end && value > values.drink_window_end) {
-          return t('wines:form.validation.startBeforeEnd')
+      drink_from_years: (value, values) => {
+        if (value !== null && value < 0) return t('wines:form.validation.startBeforeVintage')
+        if (value === null && values.drink_window_years !== null) {
+          return t('wines:form.validation.drinkWindowIncomplete')
         }
         return null
       },
-      drink_window_end: (value, values) => {
-        if (value === null) return null
-        if (typeof value === 'string' && value === '') return null
-        if (value < 1900) return t('wines:form.validation.invalidYear')
-        if (values.drink_window_start && value < values.drink_window_start) {
-          return t('wines:form.validation.endAfterStart')
+      drink_window_years: (value, values) => {
+        if (value !== null && value < 0) return t('wines:form.validation.endAfterStart')
+        if (value === null && values.drink_from_years !== null) {
+          return t('wines:form.validation.drinkWindowIncomplete')
         }
         return null
       },
@@ -172,8 +169,8 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
           grapes: data.grapes || form.values.grapes,
           vintage: data.vintage || form.values.vintage,
           price: data.price ? Number(data.price) : form.values.price,
-          drink_window_start: data.drinkingWindow?.start || form.values.drink_window_start,
-          drink_window_end: data.drinkingWindow?.end || form.values.drink_window_end,
+          drink_from_years: data.aging?.drinkFromYears ?? form.values.drink_from_years,
+          drink_window_years: data.aging?.drinkWindowYears ?? form.values.drink_window_years,
           food_pairings: data.foodPairings || form.values.food_pairings,
         })
       }
@@ -428,21 +425,17 @@ export function WineForm({ wine, prefill, initialPhoto, onSubmit, onCancel, isLo
                 {t('wines:form.descriptions.drinkingWindow')}
               </Text>
 
-              <Group grow>
-                <NumberInput
-                  label={t('wines:form.labels.startYear')}
-                  placeholder={t('wines:form.placeholders.startYear')}
-                  min={1900}
-                  {...form.getInputProps('drink_window_start')}
-                />
-
-                <NumberInput
-                  label={t('wines:form.labels.endYear')}
-                  placeholder={t('wines:form.placeholders.endYear')}
-                  min={1900}
-                  {...form.getInputProps('drink_window_end')}
-                />
-              </Group>
+              <DrinkWindowFields
+                vintage={typeof form.values.vintage === 'number' ? form.values.vintage : null}
+                fromYears={form.values.drink_from_years}
+                windowYears={form.values.drink_window_years}
+                fromError={form.errors.drink_from_years}
+                windowError={form.errors.drink_window_years}
+                onChange={({ fromYears, windowYears }) => {
+                  form.setFieldValue('drink_from_years', fromYears)
+                  form.setFieldValue('drink_window_years', windowYears)
+                }}
+              />
 
               <Textarea
                 label={t('wines:form.labels.foodPairings')}

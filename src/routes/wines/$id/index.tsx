@@ -25,6 +25,7 @@ import {
   IconPlus,
   IconMinus,
   IconSparkles,
+  IconCopyPlus,
   IconGitMerge,
   IconMapPin,
 } from '@tabler/icons-react'
@@ -258,8 +259,8 @@ function WineDetail() {
   const canEnrich = wine && (
     !wine.grapes || wine.grapes.length === 0 ||
     wine.vintage === null ||
-    wine.drink_window_start === null ||
-    wine.drink_window_end === null ||
+    wine.drink_from_years === null ||
+    wine.drink_window_years === null ||
     wine.winery_id === null
   )
 
@@ -370,6 +371,23 @@ function WineDetail() {
                   aria-label={t('common:buttons.edit')}
                 >
                   <IconEdit size={20} />
+                </ActionIcon>
+                <Button
+                  variant="light"
+                  leftSection={<IconCopyPlus size={20} />}
+                  onClick={() => navigate({ to: '/wines/add', search: { copyFrom: id } })}
+                  visibleFrom="sm"
+                >
+                  {t('wines:newVintage.button')}
+                </Button>
+                <ActionIcon
+                  size="lg"
+                  variant="light"
+                  onClick={() => navigate({ to: '/wines/add', search: { copyFrom: id } })}
+                  hiddenFrom="sm"
+                  aria-label={t('wines:newVintage.button')}
+                >
+                  <IconCopyPlus size={20} />
                 </ActionIcon>
                 <Button
                   variant="light"
@@ -520,13 +538,21 @@ function WineDetail() {
                   </div>
                 )}
 
-                {wine.drink_window_start && wine.drink_window_end && (
+                {wine.drink_from_years !== null && wine.drink_window_years !== null && (
                   <div>
                     <Text size="sm" c="dimmed" tt="uppercase" fw={700}>
                       {t('wines:detail.sections.drinkingWindow')}
                     </Text>
                     <Text size="md" mt="xs">
-                      {wine.drink_window_start} - {wine.drink_window_end}
+                      {wine.drink_window_start !== null
+                        ? `${wine.drink_window_start} - ${wine.drink_window_end}`
+                        : t('wines:detail.windowWithoutVintage')}
+                    </Text>
+                    <Text size="sm" c="dimmed">
+                      {t('wines:detail.relativeWindow', {
+                        from: wine.drink_from_years,
+                        years: wine.drink_window_years,
+                      })}
                     </Text>
                   </div>
                 )}
