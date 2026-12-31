@@ -12,26 +12,26 @@ Act as a requirements engineer and solutions architect. Help the user refine a f
    - Example format:
      ```
      **Where should this data be stored?**
-     1. New dedicated entity — clean separation, own migration
-     2. JSON column on existing entity — no migration, less queryable
-     3. External service / API — decoupled, adds latency
+     1. New table — clean separation, own migration and RLS policies
+     2. New column on an existing table — small migration, simple queries
+     3. `user_settings` key — no migration, less queryable
      4. Other — describe your preference
      ```
 
-3. **Adapt questions to the codebase.** Before asking about architecture or patterns, check what already exists in the relevant domain. Reference concrete existing classes, services, or patterns from the codebase in your options. For example, if asking about API patterns, check how similar features are implemented and offer those as options.
+3. **Adapt questions to the codebase.** Before asking about architecture or patterns, check what already exists in the relevant domain. Reference concrete existing hooks, components, Edge Functions, or patterns from the codebase in your options. For example, if asking about data access, check how similar features are implemented and offer those as options.
 
 4. **Follow a logical progression.** Generally move through these areas, skipping what's already clear:
    - **Goal & scope** — What problem does this solve? Who is the user? What's the MVP?
-   - **Data model** — What entities/fields are needed? Relationships?
-   - **Backend architecture** — API endpoints, services, commands, async processing?
-   - **Frontend** — Where does it live in the UI? What components are needed?
-   - **Authorization** — Who can access this? Existing voter or new permissions?
+   - **Data model** — What tables/columns are needed? Relationships? Migration?
+   - **Backend** — Direct Supabase access through a TanStack Query hook, a database trigger, or an Edge Function (e.g. a new `claude-proxy` request type)?
+   - **Frontend** — Where does it live in the UI? What routes and components are needed? Which translation keys (en and de-CH)?
+   - **Authorization** — Do the standard `auth.uid() = user_id` RLS policies suffice? Storage policies?
    - **Edge cases** — Error handling, validation, limits, migration of existing data?
-   - **Non-functional** — Performance constraints, external dependencies, feature flags?
+   - **Non-functional** — Performance constraints, external dependencies, offline behaviour, AI cost?
 
 5. **Summarize decisions periodically.** After every 4–5 questions, briefly recap what's been decided so far so the user can course-correct.
 
-6. **When all key decisions are made**, generate a plan document and save it to `docs/plans/{slug}.md`. Ask the user what filename to use if not obvious from the topic. The plan should follow the style of existing plans in that directory — include context, architecture, implementation steps, and any open questions that remain.
+6. **When all key decisions are made**, generate a plan document and save it to `docs/<NAME>_PLAN.md` (SCREAMING_SNAKE, e.g. `docs/IMAGE_SEARCH_PLAN.md`). Ask the user what filename to use if not obvious from the topic. The plan should follow the style of existing plans in that directory — include context, architecture, implementation steps, tests, and any open questions that remain.
 
 ## Rules
 
