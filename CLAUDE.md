@@ -215,7 +215,7 @@ File-based routes in `src/routes/`:
 **Reusable Components** (`src/components/`):
 - `WineForm.tsx` - Complex form with photo dropzone/camera capture, grape tags, vintage/price inputs, drinking window ranges, bottle size selection, food pairings textarea
 - `WineCard.tsx` - Display wine in grid with "Ready to Drink" badge calculation
-- `WineFilters.tsx` - Collapsible search/filter panel with multi-select grapes, wine types, vintage/price ranges, drinking window status, bottle size, data completeness, and wine state (available/drunken). Filter *logic* lives in `src/lib/wineFilters.ts`, not in the component.
+- `WineFilters.tsx` - Search, wine type chips and (on wide screens) the drinking window are always visible; winery, grapes, bottle size, vintage/price ranges, stock and data completeness fold out under "More Filters" and show as pills when active. Filter *logic* lives in `src/lib/wineFilters.ts`, not in the component.
 - `TastingNoteForm.tsx` - Rating widget + date picker + textarea using `@mantine/form`
 - `TastingNoteCard.tsx` - Display note with rating stars and formatted date
 - `StockMovementForm.tsx` - Form for adding stock movements (in/out) with quantity, date, and notes

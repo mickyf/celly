@@ -53,26 +53,87 @@ const defaultFilters: WineFilterValues = {
 }
 
 describe('WineFilters', () => {
-  it('renders chips for active filters and removing one fires onFiltersChange', async () => {
-    const user = userEvent.setup()
+  it('shows the hidden filters as pills and removes them', async () => {
     const onFiltersChange = vi.fn()
-
+    const filters = { ...defaultFilters, grapes: ['Merlot'], vintageMin: 2018, vintageMax: 2022 }
     renderWithProviders(
       <WineFilters
         wines={[wine()]}
-        filters={{ ...defaultFilters, search: 'foo', vintageMin: 2018, vintageMax: 2022 }}
+        filters={filters}
         onFiltersChange={onFiltersChange}
         activeFilterCount={2}
       />,
     )
-
-    expect(screen.getByText(/foo/)).toBeInTheDocument()
     expect(screen.getByText(/2018.*2022/)).toBeInTheDocument()
-
     const removeButtons = screen.getAllByRole('button', { name: /remove filter/i })
-    expect(removeButtons.length).toBeGreaterThanOrEqual(2)
-    await user.click(removeButtons[0])
-    expect(onFiltersChange).toHaveBeenCalledTimes(1)
+    expect(removeButtons).toHaveLength(2)
+    await userEvent.click(removeButtons[0])
+    expect(onFiltersChange).toHaveBeenCalledWith({ ...filters, grapes: [] })
+  })
+
+  it('counts only the hidden filters on the button', () => {
+    renderWithProviders(
+      <WineFilters
+        wines={[wine()]}
+        filters={{
+          ...defaultFilters,
+          search: 'foo',
+          wineTypes: ['red'],
+          grapes: ['Merlot'],
+        }}
+        onFiltersChange={vi.fn()}
+        activeFilterCount={3}
+      />,
+    )
+    expect(screen.getByRole('button', { name: 'More Filters (1)' })).toBeInTheDocument()
+    // Search and type are visible anyway, so they get no pill.
+    expect(screen.getAllByRole('button', { name: /remove filter/i })).toHaveLength(1)
+  })
+
+  it('selects several wine types without unfolding anything', async () => {
+    const onFiltersChange = vi.fn()
+    renderWithProviders(
+      <WineFilters
+        wines={[wine()]}
+        filters={{ ...defaultFilters, wineTypes: ['red'] }}
+        onFiltersChange={onFiltersChange}
+        activeFilterCount={1}
+      />,
+    )
+    await userEvent.click(screen.getByRole('checkbox', { name: 'White' }))
+    expect(onFiltersChange).toHaveBeenCalledWith({ ...defaultFilters, wineTypes: ['red', 'white'] })
+  })
+
+  it.each([
+    ['wide', true, 0],
+    ['narrow', false, 1],
+  ])('puts the drinking window in the right place on %s screens', (_name, matches, pills) => {
+    vi.spyOn(window, 'matchMedia').mockImplementation(
+      () => ({ matches, addEventListener: vi.fn(), removeEventListener: vi.fn() }) as never,
+    )
+    renderWithProviders(
+      <WineFilters
+        wines={[wine()]}
+        filters={{ ...defaultFilters, drinkingWindow: 'ready' }}
+        onFiltersChange={vi.fn()}
+        activeFilterCount={1}
+      />,
+    )
+    expect(screen.queryAllByRole('button', { name: /remove filter/i })).toHaveLength(pills)
+    vi.restoreAllMocks()
+  })
+
+  it('rounds the ends of the price slider, so that every wine stays in reach', () => {
+    renderWithProviders(
+      <WineFilters
+        wines={[wine({ price: 12.9 }), wine({ price: 180.5 })]}
+        filters={defaultFilters}
+        onFiltersChange={vi.fn()}
+        activeFilterCount={0}
+      />,
+    )
+    expect(screen.getByText('CHF 12')).toBeInTheDocument()
+    expect(screen.getByText('CHF 181')).toBeInTheDocument()
   })
 
   it('renders no chips and hides the clear button when no filters are active', () => {

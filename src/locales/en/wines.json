@@ -195,7 +195,6 @@
     "ready": "Ready to Drink Now"
   },
   "filters": {
-    "title": "Search & Filter",
     "activeCount": "{{count}} active",
     "searchPlaceholder": "Search by wine or winery name...",
     "winery": "Winery",
@@ -203,7 +202,6 @@
     "grapeVarieties": "Grape Varieties",
     "grapeSelect": "Select grapes",
     "wineType": "Wine Type",
-    "wineTypeSelect": "Select types",
     "bottleSize": "Bottle Size",
     "bottleSizeSelect": "Select bottle sizes",
     "vintageRange": "Vintage Range",
@@ -214,8 +212,6 @@
     "to": "To",
     "min": "Min",
     "max": "Max",
-    "selectStatus": "Select status",
-    "selectCompleteness": "Select completeness",
     "drinkingWindowOptions": {
       "all": "All Wines",
       "ready": "Ready to Drink Now",
@@ -235,7 +231,10 @@
     },
     "activeChips": {
       "search": "Search"
-    }
+    },
+    "more": "More Filters",
+    "anyDrinkingWindow": "Any Drinking Window",
+    "clearSearch": "Clear search"
   },
   "tastingNote": {
     "form": {

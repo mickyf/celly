@@ -195,7 +195,6 @@
     "ready": "Jetzt trinkreif"
   },
   "filters": {
-    "title": "Suchen & Filtern",
     "activeCount": "{{count}} aktiv",
     "searchPlaceholder": "Nach Wein- oder Weingut suchen...",
     "winery": "Weingut",
@@ -203,7 +202,6 @@
     "grapeVarieties": "Rebsorten",
     "grapeSelect": "Rebsorten auswählen",
     "wineType": "Weintyp",
-    "wineTypeSelect": "Typen auswählen",
     "bottleSize": "Flaschengrösse",
     "bottleSizeSelect": "Flaschengrössen auswählen",
     "vintageRange": "Jahrgangsbereich",
@@ -214,8 +212,6 @@
     "to": "Bis",
     "min": "Min",
     "max": "Max",
-    "selectStatus": "Status auswählen",
-    "selectCompleteness": "Vollständigkeit auswählen",
     "drinkingWindowOptions": {
       "all": "Alle Weine",
       "ready": "Jetzt trinkreif",
@@ -235,7 +231,10 @@
     },
     "activeChips": {
       "search": "Suche"
-    }
+    },
+    "more": "Weitere Filter",
+    "anyDrinkingWindow": "Jedes Trinkfenster",
+    "clearSearch": "Suche löschen"
   },
   "tastingNote": {
     "form": {
