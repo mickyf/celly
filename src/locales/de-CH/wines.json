@@ -495,5 +495,16 @@
     "save": "Speichern ({{count}})",
     "allDone": "Alle Weine haben eine Region.",
     "noAnswer": "Diesmal kamen keine Regionen zurück. Bitte versuchen Sie es nochmals."
+  },
+  "vintageRating": {
+    "lookUp": "Jahrgang nachschlagen",
+    "lookUpAgain": "Nochmals nachschlagen",
+    "nothing": "Keine verlässliche Angabe gefunden",
+    "good": "Guter Jahrgang",
+    "average": "Mittlerer Jahrgang",
+    "difficult": "Schwieriger Jahrgang",
+    "sourceButton": "Woher diese Einschätzung kommt",
+    "source": "{{region}} {{vintage}}, gemäss",
+    "noAnswer": "Die Suche ergab keine brauchbare Antwort. Bitte versuchen Sie es nochmals."
   }
 }

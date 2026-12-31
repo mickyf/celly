@@ -48,6 +48,19 @@ export interface WebAnswer {
   pages: Map<string, string>
 }
 
+/**
+ * The search result behind an address the model cites, or null if there is none.
+ * The model sometimes adds or drops a trailing slash or fragment.
+ */
+export function findPage(url: unknown, pages: WebAnswer["pages"]): { url: string; title: string } | null {
+  if (typeof url !== "string") return null
+  const normalize = (u: string) => u.trim().replace(/#.*$/, "").replace(/\/$/, "")
+  for (const [known, title] of pages) {
+    if (normalize(known) === normalize(url)) return { url: known, title }
+  }
+  return null
+}
+
 /** Like `askClaude`, but the model can search the web first. */
 export async function askClaudeWithWeb(
   anthropic: Client,

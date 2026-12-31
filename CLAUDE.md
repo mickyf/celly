@@ -261,7 +261,7 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
 - Models: `claude-opus-5-6` for food pairing and buying ideas, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
-- Dispatches on `body.type`; nine types are handled — `buying-ideas`, `find-regions`, `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
+- Dispatches on `body.type`; ten types are handled — `buying-ideas`, `find-regions`, `rate-vintages`, `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
 - API key: only the caller's own `user_settings.claude_api_key`. There is deliberately no shared key, because anyone can sign up.
 - CORS is an explicit origin allowlist (`https://celly.pages.dev`, `http://localhost:5173`) with `Vary: Origin`
@@ -493,6 +493,7 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20261231190000_add_vintage_ratings.sql` — vintage ratings per region
 - `20261231180000_add_wine_region.sql` — `region` on `wines`
 - `20261231170000_add_buying_ideas.sql` — buying ideas with verdicts
 - `20261231140000_add_pairings.sql` — pairing history with ratings
@@ -556,6 +557,14 @@ Stored relative to the vintage: `drink_from_years` (years until ready) and `drin
 - `REGION_RULES` (`claude-proxy/region.ts`) says how broad and how it is spelled; all prompts that return a region use it.
 - `knownRegions()` offers the regions in use, so the spelling stays the same. Choosing a winery in the form fills in its `usualRegion()` if there is none yet.
 - `/wines/regions` fills in wines without one: one `find-regions` request for all of them, checked by the user before saving. A missing region alone therefore doesn't count for `wineNeedsEnrichment()`, which would search the web for every wine.
+
+### Vintage Ratings
+
+`VintageRating` on the wine page says how a vintage was in its region: `good`, `average` or `difficult`, with a sentence and the source. Only looked up on request (`rate-vintages`, `claude-proxy/vintages.ts`); one web search covers all vintages of the region that are still open.
+
+- Stored per region and vintage in `vintage_ratings`, not per wine. A row without a rating means that nothing reliable was found, so it isn't searched again by itself.
+- **No rating without a source** among the search results, as with prices; a CHECK constraint backs this up.
+- It is only information and doesn't change the drinking window.
 
 ### Web Search for Price and Picture
 

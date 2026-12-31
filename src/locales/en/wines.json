@@ -495,5 +495,16 @@
     "save": "Save ({{count}})",
     "allDone": "All wines have a region.",
     "noAnswer": "No regions this time. Please try again."
+  },
+  "vintageRating": {
+    "lookUp": "Look up vintage",
+    "lookUpAgain": "Look up again",
+    "nothing": "No reliable information found",
+    "good": "Good vintage",
+    "average": "Average vintage",
+    "difficult": "Difficult vintage",
+    "sourceButton": "Where this rating comes from",
+    "source": "{{region}} {{vintage}}, according to",
+    "noAnswer": "The search brought no usable answer. Please try again."
   }
 }

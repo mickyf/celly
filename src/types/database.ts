@@ -265,6 +265,40 @@ export type Database = {
         }
         Relationships: []
       }
+      vintage_ratings: {
+        Row: {
+          checked_at: string
+          note: string
+          rating: string | null
+          region: string
+          source_title: string | null
+          source_url: string | null
+          user_id: string
+          vintage: number
+        }
+        ComputedFields: never
+        Insert: {
+          checked_at?: string
+          note?: string
+          rating?: string | null
+          region: string
+          source_title?: string | null
+          source_url?: string | null
+          user_id: string
+          vintage: number
+        }
+        Update: {
+          checked_at?: string
+          note?: string
+          rating?: string | null
+          region?: string
+          source_title?: string | null
+          source_url?: string | null
+          user_id?: string
+          vintage?: number
+        }
+        Relationships: []
+      }
       wine_locations: {
         Row: {
           cellar_id: string

@@ -8,6 +8,7 @@ import { useAddStockMovement } from '../hooks/useStockMovements'
 import { useWineLocations } from '../hooks/useWineLocations'
 import { parsePriceSource } from '../lib/priceSource'
 import type { Tables } from '../types/database'
+import { VintageRating } from './VintageRating'
 import { PriceSourceButton } from './PriceSourceInfo'
 
 type Wine = Tables<'wines'>
@@ -34,6 +35,13 @@ export function WineFacts({ wine, winery, onWithdrawn, onFindOffer, isFindingOff
         {wine.vintage && (
           <Fact label={t('wines:detail.sections.vintage')}>
             <Text>{wine.vintage}</Text>
+            {wine.region && (
+              <VintageRating
+                region={wine.region}
+                vintage={wine.vintage}
+                country={winery?.country_code ?? null}
+              />
+            )}
           </Fact>
         )}
 

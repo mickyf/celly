@@ -185,8 +185,16 @@ interface FindRegionsRequest {
   known: string[]
 }
 
+interface RateVintagesRequest {
+  type: 'rate-vintages'
+  region: string
+  country: string | null
+  vintages: number[]
+  language: 'en' | 'de-CH'
+}
+
 async function callClaudeProxy<T>(
-  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest | TasteProfileRequest | BuyingIdeasRequest | FindRegionsRequest
+  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest | TasteProfileRequest | BuyingIdeasRequest | FindRegionsRequest | RateVintagesRequest
 ): Promise<T> {
   // Use Supabase's built-in functions.invoke() method
   // This automatically includes the auth token from the current session
@@ -585,6 +593,28 @@ export async function findRegions(
         ...request,
       })
       return regions
+    },
+  )
+}
+
+/** One entry per vintage; without a source there is no rating. Null if the answer was unusable. */
+export async function rateVintages(request: Omit<RateVintagesRequest, 'type'>): Promise<
+  | {
+      vintage: number
+      rating: 'good' | 'average' | 'difficult' | null
+      note: string
+      source: { url: string; title: string } | null
+    }[]
+  | null
+> {
+  return Sentry.startSpan(
+    { name: 'claude.rateVintages', op: 'ai.request', attributes: { 'ai.model': CLAUDE_MODEL } },
+    async () => {
+      const { vintages } = await callClaudeProxy<{ vintages: Awaited<ReturnType<typeof rateVintages>> }>({
+        type: 'rate-vintages',
+        ...request,
+      })
+      return vintages
     },
   )
 }

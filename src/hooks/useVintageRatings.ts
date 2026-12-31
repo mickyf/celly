@@ -1,0 +1,69 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
+import { rateVintages } from '../lib/claude'
+import { requireUserId } from '../lib/currentUser'
+import { showMutationError } from '../lib/mutationError'
+import { supabase } from '../lib/supabase'
+import type { Tables } from '../types/database'
+
+export type VintageRating = Omit<Tables<'vintage_ratings'>, 'user_id'>
+
+const QUERY_KEY = ['vintage_ratings']
+
+/** Everything looked up so far, over all regions. */
+export const useVintageRatings = () =>
+  useQuery({
+    queryKey: QUERY_KEY,
+    queryFn: async (): Promise<VintageRating[]> => {
+      const { data, error } = await supabase
+        .from('vintage_ratings')
+        .select('region, vintage, rating, note, source_url, source_title, checked_at')
+      if (error) throw error
+      return data
+    },
+  })
+
+/** Looks up several vintages of one region on the web and saves the answers. */
+export const useRateVintages = () => {
+  const { t, i18n } = useTranslation('wines')
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({
+      region,
+      country,
+      vintages,
+    }: {
+      region: string
+      country: string | null
+      vintages: number[]
+    }) => {
+      const userId = await requireUserId()
+      const found = await rateVintages({
+        region,
+        country,
+        vintages,
+        language: i18n.language as 'en' | 'de-CH',
+      })
+      if (!found) throw new Error(t('vintageRating.noAnswer'))
+      const ratings = found.map(({ vintage, rating, note, source }): VintageRating => ({
+        region,
+        vintage,
+        rating,
+        note,
+        source_url: source?.url ?? null,
+        source_title: source?.title ?? null,
+        checked_at: new Date().toISOString(),
+      }))
+      // Shown even if saving fails; the search has been paid for.
+      queryClient.setQueryData<VintageRating[]>(QUERY_KEY, (old = []) => [
+        ...old.filter((entry) => entry.region !== region || !ratings.some((r) => r.vintage === entry.vintage)),
+        ...ratings,
+      ])
+      const { error } = await supabase
+        .from('vintage_ratings')
+        .upsert(ratings.map((rating) => ({ ...rating, user_id: userId })))
+      if (error) throw error
+    },
+    onError: (error) => showMutationError(t, error, { hook: 'useRateVintages' }),
+  })
+}

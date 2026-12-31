@@ -1,7 +1,7 @@
-import { ActionIcon, Anchor, Popover, Stack, Text } from '@mantine/core'
-import { IconInfoCircle } from '@tabler/icons-react'
+import { Anchor, Stack, Text } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import { getSourceHost, type PriceSource } from '../lib/priceSource'
+import { InfoButton } from './InfoButton'
 
 export function PriceSourceInfo({ source }: { source: PriceSource }) {
   const { t, i18n } = useTranslation('wines')
@@ -27,19 +27,12 @@ export function PriceSourceInfo({ source }: { source: PriceSource }) {
   )
 }
 
-/** The same behind an info button. Opens on click, so it also works on touch screens. */
+/** The same behind an info button. */
 export function PriceSourceButton({ source }: { source: PriceSource }) {
   const { t } = useTranslation('wines')
   return (
-    <Popover width={280} position="top" withArrow shadow="md">
-      <Popover.Target>
-        <ActionIcon variant="subtle" color="gray" size="sm" aria-label={t('priceSource.button')}>
-          <IconInfoCircle size={18} />
-        </ActionIcon>
-      </Popover.Target>
-      <Popover.Dropdown>
-        <PriceSourceInfo source={source} />
-      </Popover.Dropdown>
-    </Popover>
+    <InfoButton label={t('priceSource.button')}>
+      <PriceSourceInfo source={source} />
+    </InfoButton>
   )
 }

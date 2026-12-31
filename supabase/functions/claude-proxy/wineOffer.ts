@@ -1,5 +1,5 @@
 import type Anthropic from "npm:@anthropic-ai/sdk@1.25.0"
-import type { WebAnswer } from "./askClaude.ts"
+import { findPage, type WebAnswer } from "./askClaude.ts"
 import { loadImage, loadProductPage, distinctiveWords, words, type LoadedImage } from "./productPage.ts"
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
 
@@ -69,16 +69,6 @@ Finish with a JSON object with this exact structure and nothing after it:
 - sourceUrl and picturePages have to be addresses from your search results.
 - picturePages: ${wantImage ? "up to 6 product pages of shops, or of the winery, for exactly this wine, best first and from different sites. No articles, home pages or category pages. The same vintage is preferred but not required. If the search for the price turned up fewer than 3, search once more for them" : "an empty list"}
 - note: what the user should know about the price, such as another vintage, a conversion or an auction. Write it in ${language === "de-CH" ? "Swiss Standard German (Schweizer Hochdeutsch, \"ss\" instead of \"ß\")" : "English"}.`
-}
-
-/** The model sometimes adds or drops a trailing slash or fragment. */
-function findPage(url: unknown, pages: WebAnswer["pages"]): { url: string; title: string } | null {
-  if (typeof url !== "string") return null
-  const normalize = (u: string) => u.trim().replace(/#.*$/, "").replace(/\/$/, "")
-  for (const [known, title] of pages) {
-    if (normalize(known) === normalize(url)) return { url: known, title }
-  }
-  return null
 }
 
 /** Search results whose title names the wine. */

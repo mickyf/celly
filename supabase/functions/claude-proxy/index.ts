@@ -13,6 +13,7 @@ import {
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
 import { buildBuyingIdeasPrompt, type BuyingIdeasRequest, parseBuyingIdeas } from "./buyingIdeas.ts"
 import { buildRegionsPrompt, type FindRegionsRequest, parseRegion, parseRegions, REGION_RULES } from "./region.ts"
+import { buildVintagesPrompt, parseVintages, type RateVintagesRequest, requestedVintages } from "./vintages.ts"
 import { buildTasteProfilePrompt, parseTasteProfile, type TasteProfileRequest } from "./tasteProfile.ts"
 import { buildOfferPrompt, buildPictureQuestion, resolveOffer, type FindOfferRequest } from "./wineOffer.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
@@ -33,6 +34,7 @@ function buildCorsHeaders(req: Request): Record<string, string> {
 }
 
 const MAX_FACT_SEARCHES = 3
+const MAX_VINTAGE_SEARCHES = 4
 const MAX_OFFER_SEARCHES = 6
 const PICTURE_TIMEOUT_MS = 20_000
 
@@ -136,6 +138,7 @@ type ClaudeProxyRequest =
   | TasteProfileRequest
   | BuyingIdeasRequest
   | FindRegionsRequest
+  | RateVintagesRequest
 
 Deno.serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req)
@@ -240,6 +243,11 @@ Deno.serve(async (req) => {
       })
     } else if (requestBody.type === "find-regions") {
       const result = await handleFindRegions(anthropic, requestBody)
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      })
+    } else if (requestBody.type === "rate-vintages") {
+      const result = await handleRateVintages(anthropic, requestBody)
       return new Response(JSON.stringify(result), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
@@ -454,6 +462,21 @@ async function handleTasteProfile(anthropic: Anthropic, request: TasteProfileReq
   })
   const json = extractJsonBlock(answer)
   return { profile: json ? parseTasteProfile(JSON.parse(json)) : null }
+}
+
+async function handleRateVintages(anthropic: Anthropic, request: RateVintagesRequest) {
+  if (typeof request.region !== "string" || !request.region.trim() || requestedVintages(request).length === 0) {
+    return { vintages: null }
+  }
+  const { text, pages } = await askClaudeWithWeb(anthropic, {
+    label: "rate-vintages",
+    effort: "medium",
+    maxTokens: 16000,
+    maxSearches: MAX_VINTAGE_SEARCHES,
+    content: buildVintagesPrompt(request),
+  })
+  const json = extractJsonBlock(text)
+  return { vintages: json ? parseVintages(JSON.parse(json), request, pages) : null }
 }
 
 async function handleFindRegions(anthropic: Anthropic, request: FindRegionsRequest) {
