@@ -13,6 +13,7 @@ const question: PairingQuestion = {
   wineIds: ['a', 'b'],
   wineTypes: ['red', 'port'],
   priceLevels: ['everyday', 'special'],
+  bottles: 2,
   language: 'en',
 }
 
@@ -22,6 +23,7 @@ const row: Omit<Tables<'pairings'>, 'user_id'> = {
   wine_ids: ['b', 'a'],
   wine_types: ['port', 'red'],
   price_levels: ['special', 'everyday'],
+  bottles: 2,
   language: 'en',
   recommendations: [],
   purchase_suggestions: [],
@@ -47,6 +49,7 @@ describe('pairingCacheKey', () => {
     { wineIds: ['a'] },
     { wineTypes: ['red'] },
     { priceLevels: ['special'] },
+    { bottles: 1 },
     { language: 'de-CH' },
   ])('differs for %j', (change) => {
     expect(pairingCacheKey({ ...question, ...change })).not.toBe(pairingCacheKey(question))

@@ -494,6 +494,7 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20261231234500_pairing_bottles.sql` — number of bottles wanted for a pairing
 - `20261231230000_add_excellent_vintages.sql` — a fourth level above `good`, filled by `20261231233000_fill_vintage_guide_excellent.sql`
 - `20261231220000_merge_chilean_regions.sql` — Chile counts as one region
 - `20261231210000_fill_vintage_guide.sql` — the researched ratings
@@ -643,8 +644,9 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 
 ### Food Pairing History, Ratings & Taste Profile
 
-- **History:** the `pairings` table holds every question and answer; `usePairings()` shows the latest 20. `findCachedPairing()` (`src/lib/pairingHistory.ts`) reuses an answer to the same question (menu, wines, types, price levels, language) for 5 minutes. An answer that couldn't be saved is still shown, but can't be rated.
+- **History:** the `pairings` table holds every question and answer; `usePairings()` shows the latest 20. `findCachedPairing()` (`src/lib/pairingHistory.ts`) reuses an answer to the same question (menu, wines, types, price levels, bottles, language) for 5 minutes. An answer that couldn't be saved is still shown, but can't be rated.
 - **Filters:** the wine type chips filter through `selectPairableWines()`. The price levels (`src/constants/priceLevels.ts`) are only a wish that Claude weighs. Their CHF ranges are repeated in `PRICE_LEVELS` in `claude-proxy/foodPairing.ts` and in the labels; keep them in sync.
+- **Bottles:** `pairings.bottles` is how many the user needs (4 = four or more). It is a wish as well: from 2 on, Claude prefers wines with enough stock or suggests wines to serve one after the other. The stock beside a recommendation comes from the cellar, never from Claude.
 - **Ratings:** `pairings.ratings` says per wine whether it was a good suggestion for the dish, judged before or after drinking. That is about the combination; how the wine itself was goes into `tasting_notes`. `RateWineModal` asks for that after every withdrawal (wine page and cellar grid).
 - **Taste profile:** a short text in `user_settings.taste_profile`, edited in the settings. Claude drafts it from ratings, withdrawals and stock (`toTasteData()`, `claude-proxy/tasteProfile.ts`) only when the user asks, and it is only saved by the user. Pairing gets this text instead of single ratings, which keeps the prompt small.
 

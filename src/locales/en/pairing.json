@@ -12,6 +12,10 @@
     "priceLevel": {
       "label": "What may it cost?",
       "description": "A wish, not a filter. Without a selection, price plays no role"
+    },
+    "bottles": {
+      "label": "How many bottles?",
+      "description": "A wish, not a filter. From 2 on, the stock counts, also of two matching wines together"
     }
   },
   "buttons": {
@@ -27,7 +31,8 @@
   },
   "history": {
     "title": "Recent pairings",
-    "delete": "Delete pairing"
+    "delete": "Delete pairing",
+    "bottles": "{{bottles}} bottles"
   },
   "emptyState": {
     "title": "No wines in cellar",
@@ -43,7 +48,9 @@
     "title": "Pairing Recommendations",
     "rank": "#{{rank}} Recommendation",
     "match": "{{score}}% Match",
-    "whyLabel": "Why this pairing works:"
+    "whyLabel": "Why this pairing works:",
+    "stock": "{{count}} in the cellar",
+    "stockShort": "Only {{count}} in the cellar"
   },
   "priceLevel": {
     "everyday": "Everyday (up to CHF 30)",

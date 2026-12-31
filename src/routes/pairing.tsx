@@ -16,6 +16,8 @@ import {
   Center,
   ActionIcon,
   Divider,
+  Input,
+  SegmentedControl,
 } from '@mantine/core'
 import {
   IconChefHat,
@@ -41,12 +43,15 @@ import { formatRelativeTime } from '../lib/relativeTime'
 import { PairingRating } from '../components/PairingRating'
 import { useAddPairing, useDeletePairing, usePairings, useRatePairing } from '../hooks/usePairings'
 import { useTasteProfile } from '../hooks/useTasteProfile'
-import { findCachedPairing, type Pairing } from '../lib/pairingHistory'
+import { BOTTLE_COUNTS, findCachedPairing, type Pairing } from '../lib/pairingHistory'
 import { countNewRatings, RATINGS_FOR_UPDATE } from '../lib/tasteProfile'
 
 export const Route = createFileRoute('/pairing')({
   component: FoodPairing,
 })
+
+const formatBottles = (count: number) =>
+  count === BOTTLE_COUNTS.at(-1) ? `${count}+` : String(count)
 
 function FoodPairing() {
   const { t, i18n } = useTranslation(['pairing', 'common', 'wines'])
@@ -54,6 +59,7 @@ function FoodPairing() {
   const [menu, setMenu] = useState('')
   const [wineTypes, setWineTypes] = useState<WineType[]>([])
   const [priceLevels, setPriceLevels] = useState<PriceLevel[]>([])
+  const [bottles, setBottles] = useState(1)
   const [activeId, setActiveId] = useState<string | null>(null)
   // An answer that isn't in the history, because saving is under way or failed.
   const [unsaved, setUnsaved] = useState<Pairing | null>(null)
@@ -88,6 +94,7 @@ function FoodPairing() {
       wineIds: pairableWines.map((w) => w.id),
       wineTypes,
       priceLevels,
+      bottles,
       language: i18n.language as 'en' | 'de-CH',
     }
 
@@ -105,6 +112,7 @@ function FoodPairing() {
         wines: toPairingWines(pairableWines, wineries ?? [], tastingNotes ?? []),
         wineTypes,
         priceLevels,
+        bottles,
         tasteProfile: profile?.text ?? null,
         language: question.language,
       })
@@ -120,6 +128,7 @@ function FoodPairing() {
     setMenu(entry.menu)
     setWineTypes(entry.wineTypes)
     setPriceLevels(entry.priceLevels)
+    setBottles(entry.bottles)
     show(entry)
   }
 
@@ -206,6 +215,24 @@ function FoodPairing() {
               value={priceLevels}
               onChange={setPriceLevels}
             />
+            <Input.Wrapper
+              label={t('pairing:form.bottles.label')}
+              description={t('pairing:form.bottles.description')}
+              labelElement="div"
+            >
+              <SegmentedControl
+                mt="xs"
+                display="flex"
+                w="fit-content"
+                aria-label={t('pairing:form.bottles.label')}
+                data={BOTTLE_COUNTS.map((count) => ({
+                  value: String(count),
+                  label: formatBottles(count),
+                }))}
+                value={String(bottles)}
+                onChange={(value) => setBottles(Number(value))}
+              />
+            </Input.Wrapper>
             <Group gap="xs">
               <Button
                 leftSection={
@@ -281,6 +308,10 @@ function FoodPairing() {
                         <Badge size="lg" variant="light" color="green">
                           {t('pairing:results.match', { score: rec.pairingScore })}
                         </Badge>
+                        <StockBadge
+                          count={wines.find((wine) => wine.id === rec.wineId)?.quantity ?? 0}
+                          needed={activeEntry?.bottles ?? 1}
+                        />
                       </Group>
                       <Title order={3}>
                         {rec.wineName}
@@ -379,6 +410,9 @@ function FoodPairing() {
                 details: [
                   ...entry.wineTypes.map((type) => getWineTypeLabel(t, type)),
                   ...entry.priceLevels.map((level) => getPriceLevelLabel(t, level)),
+                  ...(entry.bottles > 1
+                    ? [t('pairing:history.bottles', { bottles: formatBottles(entry.bottles) })]
+                    : []),
                 ],
                 createdAt: entry.createdAt,
               }))}
@@ -394,5 +428,16 @@ function FoodPairing() {
         )}
       </Stack>
     </Container>
+  )
+}
+
+/** From the stock of today, not from the answer. */
+function StockBadge({ count, needed }: { count: number; needed: number }) {
+  const { t } = useTranslation('pairing')
+  const enough = count >= needed
+  return (
+    <Badge size="lg" variant="light" color={enough ? 'gray' : 'orange'}>
+      {t(enough ? 'results.stock' : 'results.stockShort', { count })}
+    </Badge>
   )
 }

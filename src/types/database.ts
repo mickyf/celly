@@ -115,6 +115,7 @@ export type Database = {
       }
       pairings: {
         Row: {
+          bottles: number
           created_at: string
           id: string
           language: string
@@ -129,6 +130,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bottles?: number
           created_at?: string
           id?: string
           language: string
@@ -142,6 +144,7 @@ export type Database = {
           wine_types?: string[]
         }
         Update: {
+          bottles?: number
           created_at?: string
           id?: string
           language?: string

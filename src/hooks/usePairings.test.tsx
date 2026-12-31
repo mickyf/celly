@@ -17,6 +17,7 @@ const row = (id: string, ratings = {}) => ({
   wine_ids: ['w1'],
   wine_types: [],
   price_levels: ['special'],
+  bottles: 2,
   language: 'en',
   recommendations: [],
   purchase_suggestions: [],
@@ -54,13 +55,14 @@ describe('pairing hooks', () => {
         wineIds: ['w1'],
         wineTypes: [],
         priceLevels: ['special'],
+        bottles: 2,
         language: 'en',
         recommendations: [],
         purchaseSuggestions: [],
       }),
     )
     expect(builder.insert).toHaveBeenCalledWith(
-      expect.objectContaining({ user_id: 'test-user-id', price_levels: ['special'], wine_ids: ['w1'] }),
+      expect.objectContaining({ user_id: 'test-user-id', price_levels: ['special'], bottles: 2, wine_ids: ['w1'] }),
     )
     await waitFor(() => expect(result.current.list.data?.map((p) => p.id)).toEqual(['p2', 'p1']))
   })

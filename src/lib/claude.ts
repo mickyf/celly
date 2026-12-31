@@ -74,6 +74,8 @@ interface FoodPairingRequest {
   availableWines: PairingWine[]
   wineTypes: WineType[]
   priceLevels: PriceLevel[]
+  /** 4 stands for four or more. */
+  bottles: number
   tasteProfile: string | null
   language: 'en' | 'de-CH'
 }

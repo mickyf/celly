@@ -53,6 +53,17 @@ describe('buildFoodPairingPrompt', () => {
       2026,
     )
 
+  it('weighs the stock only if more than one bottle is needed', () => {
+    for (const bottles of [undefined, 1, 0, 1.5]) {
+      expect(build({ bottles })).toContain('number of bottles is background information')
+    }
+    const two = build({ bottles: 2 })
+    expect(two).toContain('needs 2 bottles')
+    expect(two).toContain('which one to serve first')
+    expect(two).not.toContain('number of bottles is background')
+    expect(build({ bottles: 4 })).toContain('needs 4 or more bottles')
+  })
+
   it('treats the price level as a wish, and price as background without one', () => {
     const special = build({ priceLevels: ['special'] })
     expect(special).toContain('over CHF 50')

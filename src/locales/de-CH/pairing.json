@@ -12,6 +12,10 @@
     "priceLevel": {
       "label": "Was darf er kosten?",
       "description": "Ein Wunsch, kein Filter. Ohne Auswahl spielt der Preis keine Rolle"
+    },
+    "bottles": {
+      "label": "Wie viele Flaschen?",
+      "description": "Ein Wunsch, kein Filter. Bei 2 und mehr zählt der Vorrat, auch zwei passende Weine zusammen"
     }
   },
   "buttons": {
@@ -27,7 +31,8 @@
   },
   "history": {
     "title": "Letzte Pairings",
-    "delete": "Pairing löschen"
+    "delete": "Pairing löschen",
+    "bottles": "{{bottles}} Flaschen"
   },
   "emptyState": {
     "title": "Keine Weine im Keller",
@@ -43,7 +48,9 @@
     "title": "Pairing-Empfehlungen",
     "rank": "#{{rank}} Empfehlung",
     "match": "{{score}}% Übereinstimmung",
-    "whyLabel": "Warum dieses Pairing funktioniert:"
+    "whyLabel": "Warum dieses Pairing funktioniert:",
+    "stock": "{{count}} im Keller",
+    "stockShort": "Nur {{count}} im Keller"
   },
   "priceLevel": {
     "everyday": "Alltag (bis CHF 30)",

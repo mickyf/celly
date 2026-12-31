@@ -13,6 +13,7 @@ interface PairingRequest {
   wines: PairingWine[]
   wineTypes?: WineType[]
   priceLevels?: PriceLevel[]
+  bottles?: number
   tasteProfile?: string | null
   language?: 'en' | 'de-CH'
 }
@@ -20,7 +21,7 @@ interface PairingRequest {
 export const useFoodPairing = () => {
   const { t } = useTranslation('common')
   return useMutation({
-    mutationFn: async ({ menu, wines, wineTypes = [], priceLevels = [], tasteProfile = null, language = 'de-CH' }: PairingRequest): Promise<PairingResponse> => {
+    mutationFn: async ({ menu, wines, wineTypes = [], priceLevels = [], bottles = 1, tasteProfile = null, language = 'de-CH' }: PairingRequest): Promise<PairingResponse> => {
       Sentry.addBreadcrumb({
         category: 'ai.pairing',
         message: 'Requesting food pairing recommendation',
@@ -37,6 +38,7 @@ export const useFoodPairing = () => {
         availableWines: wines,
         wineTypes,
         priceLevels,
+        bottles,
         tasteProfile,
         language,
       })

@@ -43,6 +43,7 @@ export const useAddPairing = () => {
           wine_ids: pairing.wineIds,
           wine_types: pairing.wineTypes,
           price_levels: pairing.priceLevels,
+          bottles: pairing.bottles,
           language: pairing.language,
           recommendations: pairing.recommendations as unknown as NonNullable<Json>,
           purchase_suggestions: pairing.purchaseSuggestions as unknown as NonNullable<Json>,

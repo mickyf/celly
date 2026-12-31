@@ -27,6 +27,8 @@ export interface FoodPairingRequest {
   wineTypes?: string[]
   /** Selected price levels; empty or missing means any price. */
   priceLevels?: string[]
+  /** How many bottles are needed; 4 stands for four or more. Missing means one. */
+  bottles?: number
   /** The user's taste in their own words, see tasteProfile.ts. */
   tasteProfile?: string | null
   language: "en" | "de-CH"
@@ -37,6 +39,18 @@ export const PRICE_LEVELS: Record<string, string> = {
   everyday: "an everyday wine, up to CHF 30 a bottle",
   elevated: "something better than everyday, CHF 30 to 50 a bottle",
   special: "a bottle for a special occasion, over CHF 50",
+}
+
+const MAX_BOTTLES = 4
+
+/** A wish, not a filter: a clearly better wine still wins with a single bottle. */
+function describeBottles(bottles: number | undefined): string {
+  if (!Number.isInteger(bottles) || !bottles || bottles < 2) {
+    return "- The number of bottles is background information."
+  }
+  const needed = bottles >= MAX_BOTTLES ? `${MAX_BOTTLES} or more` : bottles
+  return `- The user needs ${needed} bottles for this meal. Between similarly good matches, prefer wines with that many bottles in the cellar. Recommend a wine with fewer only if it suits the dish clearly better.
+- Different wines can make up the number together. If the best matches don't have enough bottles on their own, choose recommendations that go well one after the other, and say in the explanations which one to serve first. The pairingScore still only says how well a wine suits the dish.`
 }
 
 function describeDrinkingWindow(wine: PairingWine, currentYear: number): string {
@@ -67,7 +81,7 @@ export function describeWine(wine: PairingWine, currentYear: number): string {
 }
 
 export function buildFoodPairingPrompt(
-  { menu, availableWines, wineTypes = [], priceLevels = [], tasteProfile, language }: FoodPairingRequest,
+  { menu, availableWines, wineTypes = [], priceLevels = [], bottles, tasteProfile, language }: FoodPairingRequest,
   currentYear: number,
 ): string {
   const wineList = availableWines
@@ -114,7 +128,7 @@ How to choose:
 - If the same wine is listed in several vintages, recommend only the one that is best to drink now.
 - The owner's tastings${taste ? " and the description above" : ""} show their taste. The dish stays more important; let the taste decide between similarly good matches, and avoid what the owner clearly dislikes.
 ${priceInstruction}
-- The number of bottles is background information.
+${describeBottles(bottles)}
 
 What to buy:
 - Only if no wine in the cellar is a really good match (none deserves a pairingScore of 75 or more), also suggest 1 or 2 wines to buy in "purchaseSuggestions". Otherwise leave that list empty.

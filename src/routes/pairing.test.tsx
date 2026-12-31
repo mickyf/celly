@@ -136,6 +136,24 @@ describe('/pairing wine type chips', () => {
     expect(await screen.findByText('Tawny Port')).toBeInTheDocument()
   })
 
+  it('asks for enough bottles and shows where the stock falls short', async () => {
+    mutateAsync.mockResolvedValue({
+      recommendations: [{ wineId: 'red', wineName: 'Solo', vintage: null, grapes: [], rank: 1, pairingScore: 90, explanation: 'x' }],
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<Page />)
+    await user.type(await screen.findByRole('textbox'), 'Fondue')
+    await user.click(ask())
+    expect(mutateAsync.mock.calls[0][0]).toMatchObject({ bottles: 1 })
+    expect(await screen.findByText('1 in the cellar')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('radio', { name: '4+' }))
+    await user.click(ask())
+    expect(mutateAsync.mock.calls[1][0]).toMatchObject({ bottles: 4 })
+    expect(await screen.findByText('Only 1 in the cellar')).toBeInTheDocument()
+    expect(screen.getByText(/4\+ bottles/)).toBeInTheDocument()
+  })
+
   it('sends all selected price levels and the taste profile', async () => {
     const user = userEvent.setup()
     renderWithProviders(<Page />)

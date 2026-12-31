@@ -5,6 +5,9 @@ import type { PairingRecommendation, PurchaseSuggestion } from './claude'
 
 export const PAIRING_CACHE_TTL_MS = 5 * 60 * 1000
 
+/** The choices for the number of bottles; the last one means "or more". */
+export const BOTTLE_COUNTS = [1, 2, 3, 4]
+
 export interface PairingRating {
   fits: boolean
   note: string
@@ -18,6 +21,8 @@ export interface PairingQuestion {
   /** Part of the question because purchase suggestions depend on it even with the same wines. */
   wineTypes: WineType[]
   priceLevels: PriceLevel[]
+  /** How many are needed; 4 stands for four or more. */
+  bottles: number
   language: 'en' | 'de-CH'
 }
 
@@ -59,6 +64,7 @@ export function pairingFromRow(row: Omit<Tables<'pairings'>, 'user_id'>): Pairin
     wineIds: row.wine_ids,
     wineTypes: row.wine_types.filter(isWineType),
     priceLevels: row.price_levels.filter(isPriceLevel),
+    bottles: row.bottles,
     language: row.language === 'en' ? 'en' : 'de-CH',
     // Written by this app from the validated answer of the Edge Function.
     recommendations: row.recommendations as unknown as PairingRecommendation[],
@@ -73,6 +79,7 @@ export function pairingCacheKey({
   wineIds,
   wineTypes,
   priceLevels,
+  bottles,
   language,
 }: PairingQuestion): string {
   return JSON.stringify([
@@ -81,6 +88,7 @@ export function pairingCacheKey({
     [...wineIds].sort(),
     [...wineTypes].sort(),
     [...priceLevels].sort(),
+    bottles,
   ])
 }
 
