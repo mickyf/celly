@@ -39,6 +39,7 @@ npx supabase migration new <name>          # Scaffold a new migration file
 npx supabase db push --remote                       # Apply pending migrations to the linked cloud project
 npx supabase functions deploy claude-proxy --no-verify-jwt
 npx supabase functions deploy sentry-proxy --no-verify-jwt
+npx supabase functions deploy health --no-verify-jwt
 npx supabase secrets set CLAUDE_API_KEY=<key>
 ```
 
@@ -582,7 +583,12 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 - `OrderImportTable` — checkbox per row toggles `included`; the Name column is a Mantine `Combobox` that lets the user either pick an existing wine (then row becomes a restock — vintage/price/bottle/winery editors disable since they're pinned) or type a new name (creates a new wine). Action shape is derived from `(included, existingWineId)`, not a separate radio.
 - After save, navigates to `/wines?importBatchId=…`. The wines list applies a union post-filter — `wines.import_batch_id === batchId OR a stock_movement.import_batch_id === batchId for that wine` — so newly-created wines and restocked wines both show up under the batch chip. Reuses the `useStockMovements()` query already loaded by the wines list, no extra fetch.
 
+### Health Endpoint
+
+`supabase/functions/health/` is a public `GET`/`HEAD` endpoint for an uptime monitor (`https://<project-ref>.supabase.co/functions/v1/health`). It runs one tiny query as `anon` and answers `200 {"status":"ok"}` or `503 {"status":"error"}`. RLS keeps the result empty; the query is there on purpose, because regular database activity also keeps the free Supabase project from being paused. Don't reduce it to a static "ok".
+
 ### Food Pairing Cache & History
+
 
 `src/lib/pairingHistory.ts` is pure localStorage logic (key `celly:pairing-history`, max 20 entries):
 - `pairingCacheKey({ menu, wineIds, language })` — normalises the menu (trim/lowercase/collapse whitespace) and sorts the wine ids, so re-asking the same question in the same cellar state hits the cache
@@ -818,6 +824,9 @@ npx supabase functions deploy sentry-proxy --no-verify-jwt
 
 # Deploy the Claude proxy function
 npx supabase functions deploy claude-proxy --no-verify-jwt
+
+# Deploy the health check for the uptime monitor
+npx supabase functions deploy health --no-verify-jwt
 
 # Set Claude API key as a secret
 npx supabase secrets set CLAUDE_API_KEY=sk-ant-your-key-here
