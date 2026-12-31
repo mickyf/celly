@@ -9,7 +9,7 @@ import { extractPhotoPath } from '../lib/winePhoto'
 import type { Database } from '../types/database'
 
 type Wine = Database['public']['Tables']['wines']['Row']
-type NewWine = Database['public']['Tables']['wines']['Insert']
+type NewWine = Omit<Database['public']['Tables']['wines']['Insert'], 'user_id'>
 type UpdateWine = Database['public']['Tables']['wines']['Update']
 
 export const useWines = (wineryId?: string) => {

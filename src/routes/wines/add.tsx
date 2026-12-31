@@ -135,7 +135,6 @@ function AddWine() {
       wine = await addWine.mutateAsync({
         ...values,
         photo_url: null,
-        user_id: '',
       })
     } catch {
       return

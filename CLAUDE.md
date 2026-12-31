@@ -228,6 +228,10 @@ File-based routes in `src/routes/`:
 - `PageHeader.tsx` - Back button, breadcrumbs, title and actions; used through `Page`
 - `FormActions.tsx` - Sticky cancel/submit footer of all forms
 - `ConfirmDeleteModal.tsx` - The one confirmation dialog for deleting
+- `ResponsiveButton.tsx` - Button that shows only its icon on phones; use it for page actions
+- `MergeModal.tsx` - Pick the target when merging wines or wineries
+- `WineFacts.tsx`, `WineStockSection.tsx`, `WineNotesSection.tsx` - The parts of the wine page, each with its own data and dialogs; `PageSection.tsx` is the frame of the lists
+- `CellarView.tsx` - Choose a cellar, see its shelves, add cellars and shelves; shared by the cellar page and `wines/$id/place.tsx`. `EditShelfModal.tsx` adds and removes rows and columns
 - `AuthGate.tsx` - Sends signed-out users to the login; wraps the `<Outlet />` in `__root.tsx`
 - `LanguageSelector.tsx` - Language switcher dropdown (English/Swiss German) in app header
 - `OrderImportTable.tsx` - Editable review table for the bulk order-document import

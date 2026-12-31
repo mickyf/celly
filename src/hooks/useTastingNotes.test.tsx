@@ -69,7 +69,7 @@ describe('useAddTastingNote', () => {
     const { result, queryClient } = renderHookWithProviders(() => useAddTastingNote())
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
 
-    await result.current.mutateAsync({ wine_id: 'w-1', rating: 4, user_id: '' })
+    await result.current.mutateAsync({ wine_id: 'w-1', rating: 4 })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['tasting_notes', 'w-1'] })
   })
 })

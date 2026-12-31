@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
@@ -39,7 +39,14 @@ const wine = (id: string) => ({
 })
 const winery = { id: 'y1', name: 'Winery y1', country_code: 'CH' }
 const list = <T,>(data: T) => ({ data, isLoading: false })
-const mutation = () => ({ mutate, mutateAsync: mutate, isPending: false })
+// Like the real one: `mutate` reports success to its own callback and never rejects.
+const mutation = () => ({
+  mutate: (variables: unknown, options?: { onSuccess?: (data: unknown) => void }) => {
+    mutate(variables).then(options?.onSuccess, () => {})
+  },
+  mutateAsync: mutate,
+  isPending: false,
+})
 
 vi.mock('../hooks/useWines', () => ({
   useWines: () => list([wine('w1'), wine('w2')]),
@@ -216,6 +223,19 @@ describe('leaving a finished page', () => {
     await app.expectPath('/wines/w1')
     await app.back()
     await app.expectPath('/wines')
+  })
+
+  it('opens the remaining wine after merging, not the deleted one on "back"', async () => {
+    const app = await open('/wines', '/wines/w1')
+    await app.click('Merge')
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.click(within(dialog).getByRole('combobox'))
+    await userEvent.click(await screen.findByText(/^Wine w2 /))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Merge Wines' }))
+    await app.expectPath('/wines/w2')
+    expect(mutate).toHaveBeenCalledWith({ sourceId: 'w1', targetId: 'w2' })
+    await app.back()
+    expect(app.path()).toBe('/wines')
   })
 
   it('returns to the list after deleting', async () => {

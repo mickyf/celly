@@ -89,7 +89,7 @@ describe('useAddWine (mutation with auth)', () => {
 
     const { result } = renderHookWithProviders(() => useAddWine())
 
-    const out = await result.current.mutateAsync({ name: 'Test', user_id: '' })
+    const out = await result.current.mutateAsync({ name: 'Test' })
     expect(out).toEqual(inserted)
     expect(mockClient.authGetUser).toHaveBeenCalled()
   })
@@ -107,7 +107,7 @@ describe('useAddWine (mutation with auth)', () => {
     mockClient.setTable('stock_movements', stockBuilder)
 
     const { result } = renderHookWithProviders(() => useAddWine())
-    const out = await result.current.mutateAsync({ name: 'Test', user_id: '', quantity: 6 })
+    const out = await result.current.mutateAsync({ name: 'Test', quantity: 6 })
 
     // The insert must not carry the bottles — the trigger applies the movement.
     const wineInsert = winesBuilder.insert.mock.calls[0][0] as { quantity: number }
@@ -140,7 +140,7 @@ describe('useAddWine (mutation with auth)', () => {
     mockClient.setTable('stock_movements', stockBuilder)
 
     const { result } = renderHookWithProviders(() => useAddWine())
-    await result.current.mutateAsync({ name: 'Test', user_id: '', quantity: 0 })
+    await result.current.mutateAsync({ name: 'Test', quantity: 0 })
 
     expect(stockBuilder.insert).not.toHaveBeenCalled()
   })
@@ -154,7 +154,7 @@ describe('useAddWine (mutation with auth)', () => {
     const { result } = renderHookWithProviders(() => useAddWine())
 
     await expect(
-      result.current.mutateAsync({ name: 'Test', user_id: '' }),
+      result.current.mutateAsync({ name: 'Test' }),
     ).rejects.toThrow('Not authenticated')
   })
 })

@@ -75,7 +75,6 @@ describe('useAddStockMovement', () => {
       wine_id: 'w-1',
       movement_type: 'in',
       quantity: 3,
-      user_id: '',
     })
 
     expect(
@@ -99,7 +98,6 @@ describe('useAddStockMovement', () => {
         wine_id: 'w-1',
         movement_type: 'out',
         quantity: 2,
-        user_id: '',
       }),
     ).rejects.toThrow()
 
@@ -142,7 +140,6 @@ describe('useDeleteStockMovement', () => {
     queryClient.setQueryData(['wines', 'dashboard-stats'], {})
     await result.current.mutateAsync({
       wine_id: 'w-1',
-      user_id: '',
       movement_type: 'out',
       quantity: 1,
     } as never)

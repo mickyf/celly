@@ -46,7 +46,6 @@ export function CellarVisualizer({ cellarId, slots, onAddShelf, onSlotClick, onE
         const { wine } = slot
         addStockMovement.mutate({
             wine_id: slot.wine_id,
-            user_id: '',
             movement_type: 'out',
             quantity: 1,
             movement_date: new Date().toISOString().slice(0, 10),

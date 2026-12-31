@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { Container, Title, Text, Button, Stack, Group, SimpleGrid, Modal, Progress, ActionIcon, Badge, CloseButton } from '@mantine/core'
+import { Container, Title, Text, Stack, Group, SimpleGrid, Modal, Progress, Badge, CloseButton } from '@mantine/core'
 import { IconPlus, IconSparkles, IconBottle, IconFileImport } from '@tabler/icons-react'
 import { useEffect, useState, useMemo } from 'react'
 import { useWines, useDeleteWine } from '../../hooks/useWines'
@@ -8,6 +8,7 @@ import { useStockMovements } from '../../hooks/useStockMovements'
 import { useBulkEnrichWines } from '../../hooks/useWineEnrichment'
 import { WineCard } from '../../components/WineCard'
 import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal'
+import { ResponsiveButton } from '../../components/ResponsiveButton'
 import { EmptyState } from '../../components/EmptyState'
 import { WineGridSkeleton } from '../../components/skeletons'
 import { WineFilters, type WineFilterValues } from '../../components/WineFilters'
@@ -250,64 +251,27 @@ function WineList() {
               </Text>
             </div>
             <Group gap="xs">
-              {wines && wines.length > 0 && winesNeedingEnrichment > 0 && (
-                <>
-                  <Button
-                    leftSection={<IconSparkles size={20} />}
-                    onClick={handleBulkEnrich}
-                    loading={bulkEnrich.isPending}
-                    variant="light"
-                    color="grape"
-                    visibleFrom="sm"
-                  >
-                    {t('wines:bulkEnrichment.button', { count: winesNeedingEnrichment })}
-                  </Button>
-                  <ActionIcon
-                    size="lg"
-                    variant="light"
-                    color="grape"
-                    onClick={handleBulkEnrich}
-                    loading={bulkEnrich.isPending}
-                    hiddenFrom="sm"
-                    aria-label={t('wines:bulkEnrichment.button', { count: winesNeedingEnrichment })}
-                  >
-                    <IconSparkles size={20} />
-                  </ActionIcon>
-                </>
+              {winesNeedingEnrichment > 0 && (
+                <ResponsiveButton
+                  label={t('wines:bulkEnrichment.button', { count: winesNeedingEnrichment })}
+                  icon={<IconSparkles size={20} />}
+                  variant="light"
+                  color="grape"
+                  onClick={handleBulkEnrich}
+                  loading={bulkEnrich.isPending}
+                />
               )}
-              <Button
-                leftSection={<IconFileImport size={20} />}
-                onClick={() => navigate({ to: '/wines/import' })}
-                variant="default"
-                visibleFrom="sm"
-              >
-                {t('wines:list.importButton')}
-              </Button>
-              <ActionIcon
-                size="lg"
+              <ResponsiveButton
+                label={t('wines:list.importButton')}
+                icon={<IconFileImport size={20} />}
                 variant="default"
                 onClick={() => navigate({ to: '/wines/import' })}
-                hiddenFrom="sm"
-                aria-label={t('wines:list.importButton')}
-              >
-                <IconFileImport size={20} />
-              </ActionIcon>
-              <Button
-                leftSection={<IconPlus size={20} />}
+              />
+              <ResponsiveButton
+                label={t('wines:list.addButton')}
+                icon={<IconPlus size={20} />}
                 onClick={() => navigate({ to: '/wines/add' })}
-                visibleFrom="sm"
-              >
-                {t('wines:list.addButton')}
-              </Button>
-              <ActionIcon
-                size="lg"
-                variant="filled"
-                onClick={() => navigate({ to: '/wines/add' })}
-                hiddenFrom="sm"
-                aria-label={t('wines:list.addButton')}
-              >
-                <IconPlus size={20} />
-              </ActionIcon>
+              />
             </Group>
           </Group>
 

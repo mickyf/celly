@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { Database } from '../types/database'
 
 type StockMovement = Database['public']['Tables']['stock_movements']['Row']
-type NewStockMovement = Database['public']['Tables']['stock_movements']['Insert']
+type NewStockMovement = Omit<Database['public']['Tables']['stock_movements']['Insert'], 'user_id'>
 type Wine = Database['public']['Tables']['wines']['Row']
 type UpdateStockMovement = Database['public']['Tables']['stock_movements']['Update']
 

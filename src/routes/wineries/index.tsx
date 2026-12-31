@@ -9,9 +9,7 @@ import {
   SimpleGrid,
   Loader,
   Center,
-  Modal,
   TextInput,
-  Select,
 } from '@mantine/core'
 import { IconPlus, IconSearch, IconBuildingWarehouse } from '@tabler/icons-react'
 import { useState, useMemo } from 'react'
@@ -19,6 +17,7 @@ import { useWineries, useDeleteWinery, useMergeWineries } from '../../hooks/useW
 import { useWines } from '../../hooks/useWines'
 import { WineryCard } from '../../components/WineryCard'
 import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal'
+import { MergeModal } from '../../components/MergeModal'
 import { EmptyState } from '../../components/EmptyState'
 import { useDisclosure } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
@@ -37,9 +36,7 @@ function WineryList() {
   const mergeWineries = useMergeWineries()
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [mergeSourceId, setMergeSourceId] = useState<string | null>(null)
-  const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
   const [deleteOpened, deleteHandlers] = useDisclosure(false)
-  const [mergeOpened, mergeHandlers] = useDisclosure(false)
   const [search, setSearch] = useState('')
 
   // Create wine count map per winery
@@ -78,25 +75,12 @@ function WineryList() {
     }
   }
 
-  const handleMerge = (sourceId: string) => {
-    setMergeSourceId(sourceId)
-    setMergeTargetId(null)
-    mergeHandlers.open()
-  }
-
-  const confirmMerge = () => {
-    if (mergeSourceId && mergeTargetId) {
-      mergeWineries.mutate(
-        { sourceId: mergeSourceId, targetId: mergeTargetId },
-        {
-          onSuccess: () => {
-            mergeHandlers.close()
-            setMergeSourceId(null)
-            setMergeTargetId(null)
-          },
-        }
-      )
-    }
+  const confirmMerge = (targetId: string) => {
+    if (!mergeSourceId) return
+    mergeWineries.mutate(
+      { sourceId: mergeSourceId, targetId },
+      { onSuccess: () => setMergeSourceId(null) },
+    )
   }
 
   // Get merge target options (exclude source winery)
@@ -114,10 +98,7 @@ function WineryList() {
       })
   }, [wineries, mergeSourceId, wineryWineCountMap, t])
 
-  const sourceWinery = useMemo(() => {
-    if (!wineries || !mergeSourceId) return null
-    return wineries.find((w) => w.id === mergeSourceId)
-  }, [wineries, mergeSourceId])
+  const sourceWinery = wineries?.find((w) => w.id === mergeSourceId)
 
   return (
     <>
@@ -172,7 +153,7 @@ function WineryList() {
                           navigate({ to: '/wineries/$id/edit', params: { id: winery.id } })
                         }
                         onDelete={handleDelete}
-                        onMerge={handleMerge}
+                        onMerge={setMergeSourceId}
                       />
                     ))}
                   </SimpleGrid>
@@ -204,54 +185,19 @@ function WineryList() {
         isLoading={deleteWinery.isPending}
       />
 
-      <Modal
-        opened={mergeOpened}
-        onClose={mergeHandlers.close}
-        title={t('wineries:merge.title')}
-        centered
-        size="lg"
-      >
-        <Stack>
-          <Text size="sm" c="dimmed">
-            {t('wineries:merge.description')}
-          </Text>
-
-          {sourceWinery && (
-            <Text size="sm">
-              <strong>{t('wineries:merge.source')}:</strong> {sourceWinery.name}{' '}
-              ({t('wineries:card.wineCount', { count: wineryWineCountMap.get(sourceWinery.id) || 0 })})
-            </Text>
-          )}
-
-          <Select
-            label={t('wineries:merge.targetLabel')}
-            placeholder={t('wineries:merge.targetPlaceholder')}
-            data={mergeTargetOptions}
-            value={mergeTargetId}
-            onChange={(value) => setMergeTargetId(value)}
-            searchable
-            required
-          />
-
-          <Text size="xs" c="dimmed">
-            {t('wineries:merge.warning')}
-          </Text>
-
-          <Group justify="flex-end">
-            <Button variant="default" onClick={mergeHandlers.close}>
-              {t('common:buttons.cancel')}
-            </Button>
-            <Button
-              color="blue"
-              onClick={confirmMerge}
-              loading={mergeWineries.isPending}
-              disabled={!mergeTargetId}
-            >
-              {t('wineries:merge.confirmButton')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <MergeModal
+        namespace="wineries"
+        opened={sourceWinery !== undefined}
+        onClose={() => setMergeSourceId(null)}
+        source={
+          sourceWinery
+            ? `${sourceWinery.name} (${t('wineries:card.wineCount', { count: wineryWineCountMap.get(sourceWinery.id) || 0 })})`
+            : ''
+        }
+        targets={mergeTargetOptions}
+        onMerge={confirmMerge}
+        isLoading={mergeWineries.isPending}
+      />
     </>
   )
 }

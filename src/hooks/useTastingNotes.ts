@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import type { Tables, TablesInsert, TablesUpdate } from '../types/database'
 
 type TastingNote = Tables<'tasting_notes'>
-type NewTastingNote = TablesInsert<'tasting_notes'>
+type NewTastingNote = Omit<TablesInsert<'tasting_notes'>, 'user_id'>
 type UpdateTastingNote = TablesUpdate<'tasting_notes'>
 
 /** The notes of one wine, or of all wines. */

@@ -20,7 +20,6 @@ export function RateWineModal({ wine, onClose }: RateWineModalProps) {
     try {
       await addNote.mutateAsync({
         wine_id: wine.id,
-        user_id: '', // set by the hook
         rating,
         notes: notes.trim() || null,
         tasted_at,
