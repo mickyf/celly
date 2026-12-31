@@ -36,7 +36,7 @@ npm run gen-icons
 
 # Supabase commands (cloud workflow — no Docker)
 npx supabase migration new <name>          # Scaffold a new migration file
-npx supabase db push                       # Apply pending migrations to the linked cloud project
+npx supabase db push --remote                       # Apply pending migrations to the linked cloud project
 npx supabase functions deploy claude-proxy --no-verify-jwt
 npx supabase functions deploy sentry-proxy --no-verify-jwt
 npx supabase functions deploy mcp-server-proxy --no-verify-jwt
@@ -345,7 +345,7 @@ npm run build:sentry # Build with git commit hash as release name
 
 **Database Types** (`src/types/database.ts`):
 - Auto-generated from Supabase schema using `npm run gen-types`
-- Command runs: `npx supabase gen types typescript --local > src/types/database.ts`
+- Command runs: `npx supabase gen types typescript --remote > src/types/database.ts`
 - Regenerate after any schema changes (migrations)
 - Use `Database['public']['Tables']['wines']['Row']` pattern for table types
 - Includes Row, Insert, Update types for each table, plus Relationships
@@ -374,8 +374,8 @@ mutationFn: async (winery: NewWinery) => {
 
 **Type Generation Workflow**:
 1. Create or modify migration in `supabase/migrations/`
-2. Apply migration to cloud: `npx supabase db push`
-3. Regenerate types from cloud: `npm run gen-types` (the script uses `--linked`)
+2. Apply migration to cloud: `npx supabase db push --remote`
+3. Regenerate types from cloud: `npm run gen-types` (the script uses `--remote`)
 4. Types in `src/types/database.ts` now match the cloud schema
 
 ### Mantine UI Theme
@@ -480,13 +480,13 @@ npx supabase migration new <descriptive_name>
 
 **Applying Migrations** (cloud — no local Docker):
 ```bash
-npx supabase db push
+npx supabase db push --remote
 ```
 
 **Schema Changes Workflow**:
 1. Create migration file in `supabase/migrations/`
-2. Apply to cloud: `npx supabase db push`
-3. Regenerate types: `npm run gen-types` (script uses `--linked`)
+2. Apply to cloud: `npx supabase db push --remote`
+3. Regenerate types: `npm run gen-types` (script uses `--remote`)
 4. RLS policies must be included in migration for new tables
 5. Storage policies for new buckets must be defined in migrations
 
@@ -712,7 +712,7 @@ Translation keys: `common:countries.FR`, `common:countries.IT`, etc.
 ### Adding a New Data Entity
 
 1. Create migration in `supabase/migrations/` with table definition and RLS policies
-2. Apply to cloud: `npx supabase db push`
+2. Apply to cloud: `npx supabase db push --remote`
 3. Generate types: `npm run gen-types` (updates `src/types/database.ts`)
 4. Create custom hooks in `src/hooks/use<Entity>.ts` with query/mutation functions
 5. Create form component in `src/components/<Entity>Form.tsx` using `@mantine/form`
@@ -868,7 +868,7 @@ See [mcp-server/README.md](mcp-server/README.md) for detailed documentation.
 ## Known Constraints
 
 - **Single User**: No multi-user/sharing features (intentionally scoped out)
-- **Cloud-Only Workflow**: We work directly against the linked cloud Supabase project — no local Docker / `supabase start` / `db reset`. Migrations land via `npx supabase db push`; types are regenerated from the cloud via `npm run gen-types` (already `--linked`).
+- **Cloud-Only Workflow**: We work directly against the linked cloud Supabase project — no local Docker / `supabase start` / `db reset`. Migrations land via `npx supabase db push --remote`; types are regenerated from the cloud via `npm run gen-types` (already `--remote`).
 - **AI Rate Limiting**: Bulk enrichment uses a 1 second delay between requests to avoid API rate limits
 - **Food Pairing Language**: Food pairings must be in Swiss Standard German (Schweizer Hochdeutsch)
 - **Merges are not transactional**: `useMergeWines` / `useMergeWineries` run several sequential writes from the client; a failure part-way leaves children already re-pointed
@@ -888,10 +888,10 @@ For cloud deployment:
 npx supabase link --project-ref <your-project-ref>
 
 # Push migrations to cloud
-npx supabase db push
+npx supabase db push --remote
 
 # Verify schema
-npx supabase db pull
+npx supabase db pull --remote
 ```
 
 ### 3. Deploy Edge Functions

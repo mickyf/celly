@@ -98,9 +98,9 @@ npm test                    # Vitest single run
 npm run test:watch          # Vitest watch mode
 
 # Database (cloud)
-npm run gen-types           # Generate TypeScript types from cloud schema (--linked)
+npm run gen-types           # Generate TypeScript types from cloud schema (--remote)
 npx supabase migration new <name>   # Scaffold a new migration file
-npx supabase db push        # Apply pending migrations to the linked cloud project
+npx supabase db push --remote        # Apply pending migrations to the linked cloud project
 
 # Edge Functions
 npx supabase functions deploy <name> --no-verify-jwt
@@ -189,7 +189,7 @@ Hosted on Supabase (Free tier) for the database/auth/storage/edge functions, and
 
 Release flow:
 1. Push to `master` on GitHub — Cloudflare Pages builds and deploys the frontend automatically.
-2. For schema changes: `npx supabase db push` to apply pending migrations to the cloud project.
+2. For schema changes: `npx supabase db push --remote` to apply pending migrations to the cloud project.
 3. For Edge Function changes: `npx supabase functions deploy <name> --no-verify-jwt`.
 
 A Husky `pre-push` hook runs `tsc -b && npm test` as a safety net before anything reaches Cloudflare.

@@ -16,6 +16,18 @@ export function initializeSentry() {
     debug: sentryConfig.debug,
     tunnel: sentryConfig.tunnel,
 
+    // Sentry 11 collects request/response bodies and user info by default.
+    // Bodies can hold the user's own Claude API key and cellar data, so keep
+    // the restrictive baseline that earlier versions had.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: { request: false, response: false },
+      httpBodies: [],
+      genAI: { inputs: false, outputs: false },
+      databaseQueryData: false,
+    },
+
     // Performance Monitoring
     tracesSampleRate: sentryConfig.tracesSampleRate,
 
