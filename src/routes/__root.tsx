@@ -7,6 +7,7 @@ import {
   IconBottle,
   IconBuilding,
   IconChefHat,
+  IconShoppingCart,
   IconHome,
   IconLogin,
   IconLogout,
@@ -136,6 +137,13 @@ function RootLayout() {
                 to="/pairing"
                 label={t('nav.foodPairing')}
                 leftSection={<IconChefHat size={24} stroke={1.5} />}
+                onClick={close}
+              />
+              <NavLink
+                component={Link}
+                to="/buying"
+                label={t('nav.buyingIdeas')}
+                leftSection={<IconShoppingCart size={24} stroke={1.5} />}
                 onClick={close}
               />
               <NavLink

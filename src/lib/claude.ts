@@ -1,3 +1,4 @@
+import type { BuyingMode } from './buyingIdeas'
 import * as Sentry from '@sentry/react'
 import type { WineType } from '../constants/wineTypes'
 import type { PriceLevel } from '../constants/priceLevels'
@@ -162,8 +163,23 @@ interface TasteProfileRequest {
   language: 'en' | 'de-CH'
 }
 
+interface BuyingIdeasRequest {
+  type: 'buying-ideas'
+  mode: BuyingMode
+  wines: string[]
+  types: string[]
+  tasteProfile: string | null
+  /** Earlier ideas by what the user thought of them. */
+  interested: string[]
+  rejected: string[]
+  avoid: string[]
+  wineTypes: WineType[]
+  priceLevels: PriceLevel[]
+  language: 'en' | 'de-CH'
+}
+
 async function callClaudeProxy<T>(
-  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest | TasteProfileRequest
+  request: FoodPairingRequest | WineEnrichmentRequest | WineEnrichmentFromImageRequest | WineryEnrichmentRequest | OrderParseRequest | FindOfferRequest | TasteProfileRequest | BuyingIdeasRequest
 ): Promise<T> {
   // Use Supabase's built-in functions.invoke() method
   // This automatically includes the auth token from the current session
@@ -530,6 +546,22 @@ export async function generateTasteProfile(
         ...request,
       })
       return profile
+    },
+  )
+}
+
+/** Null if the answer was unusable, an empty list if there is nothing to suggest. */
+export async function getBuyingIdeas(
+  request: Omit<BuyingIdeasRequest, 'type'>,
+): Promise<{ wine: string; explanation: string; wineIndex: number | null }[] | null> {
+  return Sentry.startSpan(
+    { name: 'claude.getBuyingIdeas', op: 'ai.request', attributes: { 'ai.model': PAIRING_MODEL } },
+    async () => {
+      const { ideas } = await callClaudeProxy<{ ideas: Awaited<ReturnType<typeof getBuyingIdeas>> }>({
+        type: 'buying-ideas',
+        ...request,
+      })
+      return ideas
     },
   )
 }

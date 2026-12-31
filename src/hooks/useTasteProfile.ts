@@ -20,7 +20,7 @@ export const useSaveTasteProfile = () => {
   return {
     isPending: update.isPending,
     save: (profile: TasteProfile) =>
-      update.mutateAsync({ key: TASTE_PROFILE_KEY, value: { ...profile } as Json }),
+      update.mutateAsync({ key: TASTE_PROFILE_KEY, value: { ...profile } as NonNullable<Json> }),
   }
 }
 

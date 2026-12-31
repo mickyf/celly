@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "17.1"
   }
   graphql_public: {
     Tables: {
@@ -39,6 +39,55 @@ export type Database = {
   }
   public: {
     Tables: {
+      buying_ideas: {
+        Row: {
+          created_at: string
+          explanation: string
+          id: string
+          known: Json | null
+          mode: string
+          note: string
+          position: number
+          price_levels: string[]
+          request_id: string
+          user_id: string
+          verdict: string | null
+          wine: string
+          wine_types: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          explanation: string
+          id?: string
+          known?: Json | null
+          mode: string
+          note?: string
+          position: number
+          price_levels?: string[]
+          request_id: string
+          user_id: string
+          verdict?: string | null
+          wine: string
+          wine_types?: string[]
+        }
+        Update: {
+          created_at?: string
+          explanation?: string
+          id?: string
+          known?: Json | null
+          mode?: string
+          note?: string
+          position?: number
+          price_levels?: string[]
+          request_id?: string
+          user_id?: string
+          verdict?: string | null
+          wine?: string
+          wine_types?: string[]
+        }
+        Relationships: []
+      }
       cellars: {
         Row: {
           created_at: string | null
@@ -47,6 +96,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -70,22 +120,23 @@ export type Database = {
           language: string
           menu: string
           price_levels: string[]
-          purchase_suggestions: Json
-          ratings: Json
-          recommendations: Json
+          purchase_suggestions: NonNullable<Json>
+          ratings: NonNullable<Json>
+          recommendations: NonNullable<Json>
           user_id: string
           wine_ids: string[]
           wine_types: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
           language: string
           menu: string
           price_levels?: string[]
-          purchase_suggestions?: Json
-          ratings?: Json
-          recommendations?: Json
+          purchase_suggestions?: NonNullable<Json>
+          ratings?: NonNullable<Json>
+          recommendations?: NonNullable<Json>
           user_id: string
           wine_ids?: string[]
           wine_types?: string[]
@@ -96,9 +147,9 @@ export type Database = {
           language?: string
           menu?: string
           price_levels?: string[]
-          purchase_suggestions?: Json
-          ratings?: Json
-          recommendations?: Json
+          purchase_suggestions?: NonNullable<Json>
+          ratings?: NonNullable<Json>
+          recommendations?: NonNullable<Json>
           user_id?: string
           wine_ids?: string[]
           wine_types?: string[]
@@ -117,6 +168,7 @@ export type Database = {
           user_id: string
           wine_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -159,6 +211,7 @@ export type Database = {
           user_id: string
           wine_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -193,21 +246,22 @@ export type Database = {
           key: string
           updated_at: string | null
           user_id: string
-          value: Json
+          value: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           id?: string
           key: string
           updated_at?: string | null
           user_id: string
-          value: Json
+          value: NonNullable<Json>
         }
         Update: {
           id?: string
           key?: string
           updated_at?: string | null
           user_id?: string
-          value?: Json
+          value?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -223,6 +277,7 @@ export type Database = {
           user_id: string
           wine_id: string | null
         }
+        ComputedFields: never
         Insert: {
           cellar_id: string
           column: number
@@ -271,6 +326,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           country_code?: string | null
           created_at?: string | null
@@ -312,6 +368,7 @@ export type Database = {
           wine_type: string | null
           winery_id: string | null
         }
+        ComputedFields: never
         Insert: {
           bottle_size?: string | null
           created_at?: string | null

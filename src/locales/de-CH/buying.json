@@ -1,0 +1,52 @@
+{
+  "title": "Einkaufsideen",
+  "subtitle": "Aus Ihrem Bestand, dem Verbrauch der letzten 12 Monate und Ihren Bewertungen",
+  "openPage": "Einkaufsideen holen",
+  "form": {
+    "wineTypes": {
+      "label": "Welche Weine?",
+      "description": "Ohne Auswahl werden alle Typen berücksichtigt"
+    },
+    "priceLevels": {
+      "label": "Was dürfen sie kosten?",
+      "description": "Ohne Auswahl spielt der Preis keine Rolle"
+    }
+  },
+  "modes": {
+    "refill": {
+      "title": "Auffüllen",
+      "description": "Was Sie gerne trinken und was zur Neige geht"
+    },
+    "discover": {
+      "title": "Horizont erweitern",
+      "description": "Neues, das Ihnen auch schmecken könnte"
+    }
+  },
+  "asking": "Ideen werden gesucht. Das kann bis zu einer Minute dauern.",
+  "noAnswer": "Diesmal kamen keine Ideen zurück. Bitte versuchen Sie es nochmals.",
+  "nothing": "Im Moment drängt sich nichts auf.",
+  "nothingForWish": "Zu dieser Auswahl kam keine passende Idee. Fragen Sie nochmals oder ändern Sie die Auswahl.",
+  "known": {
+    "left_one": "Noch {{count}} Flasche",
+    "left_other": "Noch {{count}} Flaschen",
+    "drunk_one": "{{count}} getrunken",
+    "drunk_other": "{{count}} getrunken",
+    "stars_one": "{{count}} Stern",
+    "stars_other": "{{count}} Sterne"
+  },
+  "verdict": {
+    "interested": "Interessiert mich",
+    "rejected": "Nichts für uns",
+    "note": "Bemerkung",
+    "notePlaceholder": "Bemerkung (optional), z.B. zu süss"
+  },
+  "wishList": {
+    "title": "Merkliste",
+    "description": "Haken Sie ab, was gekauft oder erledigt ist."
+  },
+  "history": {
+    "title": "Frühere Ideen",
+    "delete": "Ideen löschen",
+    "confirmDelete": "Diese Ideen löschen? Gemerkte Weine daraus verschwinden auch von der Merkliste, und Ihre Bewertungen gehen verloren."
+  }
+}

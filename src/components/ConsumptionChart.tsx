@@ -9,7 +9,9 @@ import {
   Legend,
   ResponsiveContainer,
 } from 'recharts'
-import { Paper, Title, Group, Text, Stack } from '@mantine/core'
+import { Link } from '@tanstack/react-router'
+import { IconShoppingCart } from '@tabler/icons-react'
+import { Button, Paper, Title, Group, Text, Stack } from '@mantine/core'
 import { useTranslation } from 'react-i18next'
 import type { DashboardStats } from '../hooks/useDashboard'
 
@@ -65,7 +67,7 @@ export function DeltaTooltip({ active, payload, label }: DeltaTooltipProps) {
 }
 
 export function ConsumptionChart({ data }: ConsumptionChartProps) {
-  const { t } = useTranslation('dashboard')
+  const { t } = useTranslation(['dashboard', 'buying'])
 
   if (!data || data.length === 0) {
     return (
@@ -143,6 +145,16 @@ export function ConsumptionChart({ data }: ConsumptionChartProps) {
       <Text size="sm" c="dimmed" mt="md">
         {t('consumption.description')}
       </Text>
+      <Button
+        component={Link}
+        to="/buying"
+        variant="light"
+        mt="md"
+        fullWidth
+        leftSection={<IconShoppingCart size={18} />}
+      >
+        {t('buying:openPage')}
+      </Button>
     </Paper>
   )
 }

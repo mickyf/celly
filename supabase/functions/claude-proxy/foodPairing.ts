@@ -32,7 +32,7 @@ export interface FoodPairingRequest {
 }
 
 /** The ranges are also in the labels of the app (`pairing:priceLevel`). */
-const PRICE_LEVELS: Record<string, string> = {
+export const PRICE_LEVELS: Record<string, string> = {
   everyday: "an everyday wine, up to CHF 30 a bottle",
   elevated: "something better than everyday, CHF 30 to 50 a bottle",
   special: "a bottle for a special occasion, over CHF 50",

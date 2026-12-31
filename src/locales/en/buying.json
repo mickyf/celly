@@ -1,0 +1,52 @@
+{
+  "title": "Buying ideas",
+  "subtitle": "Based on your stock, what you drank in the last 12 months, and your ratings",
+  "openPage": "Get buying ideas",
+  "form": {
+    "wineTypes": {
+      "label": "Which wines?",
+      "description": "Without a selection, all types are considered"
+    },
+    "priceLevels": {
+      "label": "What may they cost?",
+      "description": "Without a selection, the price doesn't matter"
+    }
+  },
+  "modes": {
+    "refill": {
+      "title": "Refill",
+      "description": "What you enjoy and what is running out"
+    },
+    "discover": {
+      "title": "Broaden the horizon",
+      "description": "Something new that you may enjoy too"
+    }
+  },
+  "asking": "Looking for ideas. This can take up to a minute.",
+  "noAnswer": "No ideas this time. Please try again.",
+  "nothing": "Nothing stands out at the moment.",
+  "nothingForWish": "No suitable idea for this selection. Try again or change the selection.",
+  "known": {
+    "left_one": "{{count}} bottle left",
+    "left_other": "{{count}} bottles left",
+    "drunk_one": "{{count}} drunk",
+    "drunk_other": "{{count}} drunk",
+    "stars_one": "{{count}} star",
+    "stars_other": "{{count}} stars"
+  },
+  "verdict": {
+    "interested": "Interested",
+    "rejected": "Not for us",
+    "note": "Remark",
+    "notePlaceholder": "Remark (optional), e.g. too sweet"
+  },
+  "wishList": {
+    "title": "Wish list",
+    "description": "Tick off what is bought or done."
+  },
+  "history": {
+    "title": "Earlier ideas",
+    "delete": "Delete ideas",
+    "confirmDelete": "Delete these ideas? Wines from them also disappear from the wish list, and your ratings are lost."
+  }
+}

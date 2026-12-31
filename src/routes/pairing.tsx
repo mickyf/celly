@@ -15,9 +15,7 @@ import {
   Loader,
   Center,
   ActionIcon,
-  Chip,
   Divider,
-  Input,
 } from '@mantine/core'
 import {
   IconChefHat,
@@ -26,8 +24,6 @@ import {
   IconBottle,
   IconArrowRight,
   IconRefresh,
-  IconHistory,
-  IconTrash,
   IconShoppingCart,
 } from '@tabler/icons-react'
 import { useMemo, useState } from 'react'
@@ -38,7 +34,10 @@ import { useWineries } from '../hooks/useWineries'
 import { useTranslation } from 'react-i18next'
 import { getWineTypeLabel, getWineTypeOptions, type WineType } from '../constants/wineTypes'
 import { selectPairableWines, toPairingWines } from '../lib/pairableWines'
-import { getPriceLevelLabel, PRICE_LEVELS, type PriceLevel } from '../constants/priceLevels'
+import { getPriceLevelLabel, getPriceLevelOptions, type PriceLevel } from '../constants/priceLevels'
+import { ChipSelect } from '../components/ChipSelect'
+import { HistoryList } from '../components/HistoryList'
+import { formatRelativeTime } from '../lib/relativeTime'
 import { PairingRating } from '../components/PairingRating'
 import { useAddPairing, useDeletePairing, usePairings, useRatePairing } from '../hooks/usePairings'
 import { useTasteProfile } from '../hooks/useTasteProfile'
@@ -48,17 +47,6 @@ import { countNewRatings, RATINGS_FOR_UPDATE } from '../lib/tasteProfile'
 export const Route = createFileRoute('/pairing')({
   component: FoodPairing,
 })
-
-function formatRelativeTime(timestamp: number, locale: string, now: number = Date.now()): string {
-  const diffMs = timestamp - now
-  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
-  const minutes = Math.round(diffMs / 60000)
-  const hours = Math.round(diffMs / 3600000)
-  const days = Math.round(diffMs / 86400000)
-  if (Math.abs(minutes) < 60) return rtf.format(minutes, 'minute')
-  if (Math.abs(hours) < 24) return rtf.format(hours, 'hour')
-  return rtf.format(days, 'day')
-}
 
 function FoodPairing() {
   const { t, i18n } = useTranslation(['pairing', 'common', 'wines'])
@@ -204,44 +192,20 @@ function FoodPairing() {
               value={menu}
               onChange={(e) => setMenu(e.currentTarget.value)}
             />
-            <Input.Wrapper
+            <ChipSelect
               label={t('pairing:form.wineTypes.label')}
               description={t('pairing:form.wineTypes.description')}
-              labelElement="div"
-            >
-              <Chip.Group
-                multiple
-                value={wineTypes}
-                onChange={(value) => setWineTypes(value as WineType[])}
-              >
-                <Group gap="xs" mt="xs">
-                  {getWineTypeOptions(t).map(({ value, label }) => (
-                    <Chip key={value} value={value}>
-                      {label}
-                    </Chip>
-                  ))}
-                </Group>
-              </Chip.Group>
-            </Input.Wrapper>
-            <Input.Wrapper
+              options={getWineTypeOptions(t)}
+              value={wineTypes}
+              onChange={setWineTypes}
+            />
+            <ChipSelect
               label={t('pairing:form.priceLevel.label')}
               description={t('pairing:form.priceLevel.description')}
-              labelElement="div"
-            >
-              <Chip.Group
-                multiple
-                value={priceLevels}
-                onChange={(value) => setPriceLevels(value as PriceLevel[])}
-              >
-                <Group gap="xs" mt="xs">
-                  {PRICE_LEVELS.map((level) => (
-                    <Chip key={level} value={level}>
-                      {getPriceLevelLabel(t, level)}
-                    </Chip>
-                  ))}
-                </Group>
-              </Chip.Group>
-            </Input.Wrapper>
+              options={getPriceLevelOptions(t)}
+              value={priceLevels}
+              onChange={setPriceLevels}
+            />
             <Group gap="xs">
               <Button
                 leftSection={
@@ -406,58 +370,26 @@ function FoodPairing() {
         {history.length > 0 && (
           <>
             <Divider />
-            <Stack gap="sm">
-              <Group gap="xs">
-                <IconHistory size={20} />
-                <Text fw={600}>{t('pairing:history.title')}</Text>
-              </Group>
-              <Stack gap="xs">
-                {history.map((entry) => (
-                  <Paper
-                    key={entry.id}
-                    p="sm"
-                    radius="md"
-                    withBorder
-                    style={{
-                      cursor: 'pointer',
-                      borderColor:
-                        activeEntry?.id === entry.id ? 'var(--mantine-color-grape-4)' : undefined,
-                    }}
-                    onClick={() => handleReplay(entry)}
-                  >
-                    <Group justify="space-between" wrap="nowrap" gap="sm">
-                      <Text size="sm" lineClamp={1} style={{ flex: 1 }}>
-                        {entry.menu}
-                      </Text>
-                      {(entry.wineTypes.length > 0 || entry.priceLevels.length > 0) && (
-                        <Text size="xs" c="dimmed" lineClamp={1}>
-                          {[
-                            ...entry.wineTypes.map((type) => getWineTypeLabel(t, type)),
-                            ...entry.priceLevels.map((level) => getPriceLevelLabel(t, level)),
-                          ].join(', ')}
-                        </Text>
-                      )}
-                      <Text size="xs" c="dimmed" style={{ whiteSpace: 'nowrap' }}>
-                        {formatRelativeTime(entry.createdAt, i18n.language)}
-                      </Text>
-                      <ActionIcon
-                        variant="subtle"
-                        color="gray"
-                        size="sm"
-                        aria-label={t('pairing:history.delete')}
-                        disabled={deletePairing.isPending}
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          if (entry.id) deletePairing.mutate(entry.id)
-                        }}
-                      >
-                        <IconTrash size={16} />
-                      </ActionIcon>
-                    </Group>
-                  </Paper>
-                ))}
-              </Stack>
-            </Stack>
+            <HistoryList
+              title={t('pairing:history.title')}
+              deleteLabel={t('pairing:history.delete')}
+              entries={history.map((entry) => ({
+                id: entry.id!,
+                title: entry.menu,
+                details: [
+                  ...entry.wineTypes.map((type) => getWineTypeLabel(t, type)),
+                  ...entry.priceLevels.map((level) => getPriceLevelLabel(t, level)),
+                ],
+                createdAt: entry.createdAt,
+              }))}
+              activeId={activeEntry?.id ?? null}
+              onSelect={(id) => {
+                const entry = history.find((candidate) => candidate.id === id)
+                if (entry) handleReplay(entry)
+              }}
+              onDelete={(id) => deletePairing.mutate(id)}
+              isDeleting={deletePairing.isPending}
+            />
           </>
         )}
       </Stack>

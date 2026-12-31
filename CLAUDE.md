@@ -104,7 +104,7 @@ Conventions:
 - Uses `react-i18next` with `i18next-browser-languagedetector`
 - Supports English (`en`) and Swiss German (`de-CH`)
 - Translation files organized by namespace in `src/locales/{lang}/{namespace}.json`
-- Namespaces: `common`, `dashboard`, `wines`, `wineries`, `pairing`, `auth`, `settings`
+- Namespaces: `common`, `dashboard`, `wines`, `wineries`, `pairing`, `auth`, `settings`, `buying`
 - Language detection order: `localStorage` → `navigator`, persisted to `localStorage` (`i18nextLng`)
 - `convertDetectedLanguage` maps any `de*` locale to `de-CH`; everything else falls to `en`
 - Fallback language: English; `supportedLngs` is `['en', 'de-CH']`
@@ -197,6 +197,7 @@ File-based routes in `src/routes/`:
 - `wineries/$id/edit.tsx` - Edit winery form
 - `cellars/index.tsx` - Cellar list, shelf/slot management, and the `CellarVisualizer` grid
 - `pairing.tsx` - AI food pairing interface with cached results and a history list
+- `buying.tsx` - Ideas what to buy, with wish list and history
 - `settings.tsx` - Per-user Claude API key, password change, and app version
 
 `AuthGate` in `__root.tsx` protects every route except the public ones in `src/lib/publicRoutes.ts` (`/login`, `/forgot-password`, `/reset-password`). **Pages don't check the session themselves.** An unintentional `SIGNED_OUT` (e.g. a failed token refresh) additionally shows a "session expired" toast. Every sign-out drops the loaded data (`clearUserData()`: query cache and the service worker's API cache).
@@ -258,8 +259,8 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 - Edge Function validates user session and forwards requests to Claude API
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
-- Models: `claude-opus-5-6` for food pairing, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
-- Dispatches on `body.type`; seven types are handled — `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
+- Models: `claude-opus-5-6` for food pairing and buying ideas, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
+- Dispatches on `body.type`; eight types are handled — `buying-ideas`, `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
 - API key: only the caller's own `user_settings.claude_api_key`. There is deliberately no shared key, because anyone can sign up.
 - CORS is an explicit origin allowlist (`https://celly.pages.dev`, `http://localhost:5173`) with `Vary: Origin`
@@ -491,6 +492,7 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20261231170000_add_buying_ideas.sql` — buying ideas with verdicts
 - `20261231140000_add_pairings.sql` — pairing history with ratings
 - `20261231120000_add_price_source.sql` — `price_source` on `wines` plus the trigger that clears it when the price changes
 
@@ -618,6 +620,17 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 - **Filters:** the wine type chips filter through `selectPairableWines()`. The price levels (`src/constants/priceLevels.ts`) are only a wish that Claude weighs. Their CHF ranges are repeated in `PRICE_LEVELS` in `claude-proxy/foodPairing.ts` and in the labels; keep them in sync.
 - **Ratings:** `pairings.ratings` says per wine whether it was a good suggestion for the dish, judged before or after drinking. That is about the combination; how the wine itself was goes into `tasting_notes`. `RateWineModal` asks for that after every withdrawal (wine page and cellar grid).
 - **Taste profile:** a short text in `user_settings.taste_profile`, edited in the settings. Claude drafts it from ratings, withdrawals and stock (`toTasteData()`, `claude-proxy/tasteProfile.ts`) only when the user asks, and it is only saved by the user. Pairing gets this text instead of single ratings, which keeps the prompt small.
+
+### Buying Ideas
+
+`/buying` (linked from the consumption chart) asks Claude Opus for 2-3 ideas, either `refill` (what is running out) or `discover` (what the cellar hardly has).
+
+- **Storage:** `buying_ideas` has one row per idea; those of one question share `request_id`. `requestsFromRows()` (`src/lib/buyingIdeas.ts`) groups them. An answer that couldn't be saved is still shown, but can't be judged.
+- **Verdict:** `interested` puts an idea on the wish list, ticking it off there makes it `done`, `rejected` is a thumb down with an optional remark. All of it goes along with the next question (`toFeedback()`). It says nothing about how a wine tasted, so it stays out of the taste profile.
+- **Numbers:** `toBuyingData()` counts stock and the withdrawals of the last 12 months. Numbers shown beside an idea come from there, never from Claude, and wines rated 1-2 stars are dropped.
+- **Types and price levels** (`BuyingWish`) are strict, unlike in food pairing: a known wine outside the wish is dropped, but still tells Claude what the user enjoys.
+- Prompt and validation are in `claude-proxy/buyingIdeas.ts`. No prices or shops: those need the web search.
+- `ChipSelect`, `ThumbRating` and `HistoryList` are shared with the pairing page.
 
 ### Physical Location Tracking
 

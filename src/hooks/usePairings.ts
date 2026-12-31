@@ -44,8 +44,8 @@ export const useAddPairing = () => {
           wine_types: pairing.wineTypes,
           price_levels: pairing.priceLevels,
           language: pairing.language,
-          recommendations: pairing.recommendations as unknown as Json,
-          purchase_suggestions: pairing.purchaseSuggestions as unknown as Json,
+          recommendations: pairing.recommendations as unknown as NonNullable<Json>,
+          purchase_suggestions: pairing.purchaseSuggestions as unknown as NonNullable<Json>,
         })
         .select()
         .single()
@@ -76,7 +76,7 @@ export const useRatePairing = () => {
       const ratings = rating ? { ...others, [wineId]: rating } : others
       const { error } = await supabase
         .from('pairings')
-        .update({ ratings: ratings as unknown as Json })
+        .update({ ratings: ratings as unknown as NonNullable<Json> })
         .eq('id', pairing.id)
       if (error) throw error
       return { id: pairing.id, ratings }

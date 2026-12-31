@@ -11,6 +11,7 @@ import {
   type FoodPairingRequest,
 } from "./foodPairing.ts"
 import { INJECTION_DEFENSE, sandbox } from "./promptSafety.ts"
+import { buildBuyingIdeasPrompt, type BuyingIdeasRequest, parseBuyingIdeas } from "./buyingIdeas.ts"
 import { buildTasteProfilePrompt, parseTasteProfile, type TasteProfileRequest } from "./tasteProfile.ts"
 import { buildOfferPrompt, buildPictureQuestion, resolveOffer, type FindOfferRequest } from "./wineOffer.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
@@ -132,6 +133,7 @@ type ClaudeProxyRequest =
   | OrderParseRequest
   | FindOfferRequest
   | TasteProfileRequest
+  | BuyingIdeasRequest
 
 Deno.serve(async (req) => {
   const corsHeaders = buildCorsHeaders(req)
@@ -226,6 +228,11 @@ Deno.serve(async (req) => {
       })
     } else if (requestBody.type === "taste-profile") {
       const result = await handleTasteProfile(anthropic, requestBody)
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      })
+    } else if (requestBody.type === "buying-ideas") {
+      const result = await handleBuyingIdeas(anthropic, requestBody)
       return new Response(JSON.stringify(result), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       })
@@ -433,6 +440,18 @@ async function handleTasteProfile(anthropic: Anthropic, request: TasteProfileReq
   })
   const json = extractJsonBlock(answer)
   return { profile: json ? parseTasteProfile(JSON.parse(json)) : null }
+}
+
+async function handleBuyingIdeas(anthropic: Anthropic, request: BuyingIdeasRequest) {
+  const answer = await askClaude(anthropic, {
+    label: `buying-ideas-${request.mode}`,
+    model: PAIRING_MODEL,
+    effort: "medium",
+    maxTokens: 8000,
+    content: buildBuyingIdeasPrompt(request),
+  })
+  const json = extractJsonBlock(answer)
+  return { ideas: json ? parseBuyingIdeas(JSON.parse(json), request) : null }
 }
 
 async function handleFindOffer(anthropic: Anthropic, request: FindOfferRequest) {
