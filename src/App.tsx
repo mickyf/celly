@@ -1,13 +1,14 @@
 import { RouterProvider, createRouter } from '@tanstack/react-router'
 import { QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import * as Sentry from '@sentry/react'
+import { RouteError } from './components/RouteError'
 import { instrumentRouter } from './lib/sentry'
 
 // Import the generated route tree
 import { routeTree } from './routeTree.gen'
 
 // Create a new router instance
-const router = createRouter({ routeTree })
+const router = createRouter({ routeTree, defaultErrorComponent: RouteError })
 
 // Instrument router for Sentry
 instrumentRouter(router)

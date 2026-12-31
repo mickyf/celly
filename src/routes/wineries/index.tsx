@@ -1,6 +1,4 @@
-import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { AuthSplash } from '../../components/AuthSplash'
-import type { User } from '@supabase/supabase-js'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
   Container,
   Title,
@@ -16,11 +14,11 @@ import {
   Select,
 } from '@mantine/core'
 import { IconPlus, IconSearch, IconBuildingWarehouse } from '@tabler/icons-react'
-import { supabase } from '../../lib/supabase'
-import { useEffect, useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useWineries, useDeleteWinery, useMergeWineries } from '../../hooks/useWineries'
 import { useWines } from '../../hooks/useWines'
 import { WineryCard } from '../../components/WineryCard'
+import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal'
 import { EmptyState } from '../../components/EmptyState'
 import { useDisclosure } from '@mantine/hooks'
 import { useTranslation } from 'react-i18next'
@@ -33,8 +31,6 @@ export const Route = createFileRoute('/wineries/')({
 function WineryList() {
   const { t } = useTranslation(['wineries', 'common'])
   const navigate = useNavigate()
-  const [user, setUser] = useState<User | null>(null)
-  const [authLoading, setAuthLoading] = useState(true)
   const { data: wineries, isLoading } = useWineries()
   const { data: wines } = useWines()
   const deleteWinery = useDeleteWinery()
@@ -45,13 +41,6 @@ function WineryList() {
   const [deleteOpened, deleteHandlers] = useDisclosure(false)
   const [mergeOpened, mergeHandlers] = useDisclosure(false)
   const [search, setSearch] = useState('')
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setAuthLoading(false)
-    })
-  }, [])
 
   // Create wine count map per winery
   const wineryWineCountMap = useMemo(() => {
@@ -130,14 +119,6 @@ function WineryList() {
     return wineries.find((w) => w.id === mergeSourceId)
   }, [wineries, mergeSourceId])
 
-  if (authLoading) {
-    return <AuthSplash />
-  }
-
-  if (!user) {
-    return <Navigate to="/login" />
-  }
-
   return (
     <>
       <Container size="lg">
@@ -215,24 +196,13 @@ function WineryList() {
         </Stack>
       </Container>
 
-      <Modal
+      <ConfirmDeleteModal
         opened={deleteOpened}
         onClose={deleteHandlers.close}
-        title={t('common:confirmDelete.title')}
-        centered
-      >
-        <Stack>
-          <Text>{t('wineries:detail.confirmDelete')}</Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={deleteHandlers.close}>
-              {t('common:confirmDelete.cancel')}
-            </Button>
-            <Button color="red" onClick={confirmDelete} loading={deleteWinery.isPending}>
-              {t('common:confirmDelete.delete')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+        onConfirm={confirmDelete}
+        message={t('wineries:detail.confirmDelete')}
+        isLoading={deleteWinery.isPending}
+      />
 
       <Modal
         opened={mergeOpened}

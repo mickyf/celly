@@ -1,7 +1,5 @@
-import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
-  Container,
-  Title,
   Text,
   Stack,
   Group,
@@ -19,17 +17,13 @@ import {
   IconCamera,
   IconSparkles,
 } from '@tabler/icons-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { User } from '@supabase/supabase-js'
 import Fuse from 'fuse.js'
-import { AuthSplash } from '../../components/AuthSplash'
 import { CameraCapture } from '../../components/CameraCapture'
-import { PageHeader } from '../../components/PageHeader'
-import { RouteError } from '../../components/RouteError'
+import { Page } from '../../components/Page'
 import { OrderImportTable } from '../../components/OrderImportTable'
 import type { BreadcrumbItem } from '../../components/Breadcrumb'
-import { supabase } from '../../lib/supabase'
 import { useWines } from '../../hooks/useWines'
 import { useWineries } from '../../hooks/useWineries'
 import {
@@ -41,7 +35,6 @@ import type { ParsedWine } from '../../lib/claude'
 
 export const Route = createFileRoute('/wines/import')({
   component: ImportWines,
-  errorComponent: RouteError,
 })
 
 const ACCEPTED_MIME_TYPES: string[] = [
@@ -62,8 +55,6 @@ function normaliseName(s: string): string {
 function ImportWines() {
   const { t } = useTranslation(['wines', 'common'])
   const navigate = useNavigate()
-  const [user, setUser] = useState<User | null>(null)
-  const [authLoading, setAuthLoading] = useState(true)
 
   const { data: wines = [] } = useWines()
   const { data: wineries = [] } = useWineries()
@@ -82,13 +73,6 @@ function ImportWines() {
     ],
     [t],
   )
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setAuthLoading(false)
-    })
-  }, [])
 
   const matchExistingWine = (name: string, vintage: number | null): string | null => {
     const target = normaliseName(name)
@@ -202,137 +186,115 @@ function ImportWines() {
         }),
         color: 'green',
       })
-      navigate({ to: '/wines', search: { importBatchId: result.batchId } })
+      navigate({ to: '/wines', search: { importBatchId: result.batchId }, replace: true })
     } catch {
       // surfaced by hook
     }
   }
 
-  if (authLoading) return <AuthSplash />
-  if (!user) return <Navigate to="/login" />
-
   if (step === 'review') {
     return (
-      <Container size="xl">
-        <Stack gap="xl">
-          <PageHeader
-            breadcrumbs={breadcrumbs}
-            onBack={handleCancelReview}
-            title={
-              <div>
-                <Title order={1}>{t('wines:import.review.title')}</Title>
-                <Text c="dimmed" size="lg">
-                  {t('wines:import.review.summary', {
-                    new: summary.createNew,
-                    restock: summary.addStock,
-                    skip: summary.skip,
-                  })}
-                </Text>
-              </div>
-            }
+      <Page
+        size="xl"
+        breadcrumbs={breadcrumbs}
+        onBack={handleCancelReview}
+        title={t('wines:import.review.title')}
+        subtitle={t('wines:import.review.summary', {
+          new: summary.createNew,
+          restock: summary.addStock,
+          skip: summary.skip,
+        })}
+      >
+        <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
+          <LoadingOverlay visible={importMutation.isPending} overlayProps={{ blur: 2 }} />
+          <OrderImportTable
+            rows={rows}
+            onRowChange={handleRowChange}
+            onRowRemove={handleRowRemove}
+            wines={wines}
+            wineries={wineries}
           />
+        </Paper>
 
-          <Paper shadow="sm" p="md" radius="md" withBorder pos="relative">
-            <LoadingOverlay visible={importMutation.isPending} overlayProps={{ blur: 2 }} />
-            <OrderImportTable
-              rows={rows}
-              onRowChange={handleRowChange}
-              onRowRemove={handleRowRemove}
-              wines={wines}
-              wineries={wineries}
-            />
-          </Paper>
-
-          <Group justify="flex-end">
-            <Button variant="default" onClick={handleCancelReview} disabled={importMutation.isPending}>
-              {t('common:buttons.cancel')}
-            </Button>
-            <Button
-              onClick={handleSave}
-              loading={importMutation.isPending}
-              disabled={rows.length === 0 || hasInvalid}
-            >
-              {t('wines:import.save', {
-                count: summary.createNew + summary.addStock,
-              })}
-            </Button>
-          </Group>
-        </Stack>
-      </Container>
+        <Group justify="flex-end">
+          <Button variant="default" onClick={handleCancelReview} disabled={importMutation.isPending}>
+            {t('common:buttons.cancel')}
+          </Button>
+          <Button
+            onClick={handleSave}
+            loading={importMutation.isPending}
+            disabled={rows.length === 0 || hasInvalid}
+          >
+            {t('wines:import.save', {
+              count: summary.createNew + summary.addStock,
+            })}
+          </Button>
+        </Group>
+      </Page>
     )
   }
 
   return (
-    <Container size="md">
-      <Stack gap="xl">
-        <PageHeader
-          breadcrumbs={breadcrumbs}
-          title={
-            <div>
-              <Title order={1}>{t('wines:import.title')}</Title>
-              <Text c="dimmed" size="lg">
-                {t('wines:import.subtitle')}
-              </Text>
-            </div>
-          }
+    <Page
+      breadcrumbs={breadcrumbs}
+      title={t('wines:import.title')}
+      subtitle={t('wines:import.subtitle')}
+    >
+      <Paper shadow="sm" p="lg" radius="md" withBorder pos="relative">
+        <LoadingOverlay
+          visible={parseMutation.isPending}
+          overlayProps={{ blur: 2 }}
+          loaderProps={{
+            children: (
+              <Stack align="center" gap="xs">
+                <IconSparkles size={32} color="var(--mantine-color-grape-6)" />
+                <Text fw={600}>{t('wines:import.parsing')}</Text>
+              </Stack>
+            ),
+          }}
         />
 
-        <Paper shadow="sm" p="lg" radius="md" withBorder pos="relative">
-          <LoadingOverlay
-            visible={parseMutation.isPending}
-            overlayProps={{ blur: 2 }}
-            loaderProps={{
-              children: (
-                <Stack align="center" gap="xs">
-                  <IconSparkles size={32} color="var(--mantine-color-grape-6)" />
-                  <Text fw={600}>{t('wines:import.parsing')}</Text>
-                </Stack>
-              ),
-            }}
-          />
+        <Stack gap="md">
+          <Dropzone
+            onDrop={handleDrop}
+            onReject={handleReject}
+            accept={ACCEPTED_MIME_TYPES}
+            maxSize={MAX_FILE_BYTES}
+            multiple={false}
+            disabled={parseMutation.isPending}
+          >
+            <Group justify="center" gap="md" mih={160} style={{ pointerEvents: 'none' }}>
+              <Dropzone.Accept>
+                <IconUpload size={40} stroke={1.5} />
+              </Dropzone.Accept>
+              <Dropzone.Reject>
+                <IconX size={40} stroke={1.5} />
+              </Dropzone.Reject>
+              <Dropzone.Idle>
+                <IconFileImport size={40} stroke={1.5} />
+              </Dropzone.Idle>
+              <div>
+                <Text size="md" inline>
+                  {t('wines:import.upload.dropPdfOrImage')}
+                </Text>
+                <Text size="xs" c="dimmed" inline mt={5}>
+                  {t('wines:import.upload.sizeLimit')}
+                </Text>
+              </div>
+            </Group>
+          </Dropzone>
 
-          <Stack gap="md">
-            <Dropzone
-              onDrop={handleDrop}
-              onReject={handleReject}
-              accept={ACCEPTED_MIME_TYPES}
-              maxSize={MAX_FILE_BYTES}
-              multiple={false}
-              disabled={parseMutation.isPending}
-            >
-              <Group justify="center" gap="md" mih={160} style={{ pointerEvents: 'none' }}>
-                <Dropzone.Accept>
-                  <IconUpload size={40} stroke={1.5} />
-                </Dropzone.Accept>
-                <Dropzone.Reject>
-                  <IconX size={40} stroke={1.5} />
-                </Dropzone.Reject>
-                <Dropzone.Idle>
-                  <IconFileImport size={40} stroke={1.5} />
-                </Dropzone.Idle>
-                <div>
-                  <Text size="md" inline>
-                    {t('wines:import.upload.dropPdfOrImage')}
-                  </Text>
-                  <Text size="xs" c="dimmed" inline mt={5}>
-                    {t('wines:import.upload.sizeLimit')}
-                  </Text>
-                </div>
-              </Group>
-            </Dropzone>
-
-            <Button
-              variant="light"
-              leftSection={<IconCamera size={18} />}
-              onClick={openCamera}
-              disabled={parseMutation.isPending}
-              fullWidth
-            >
-              {t('wines:import.upload.takePhoto')}
-            </Button>
-          </Stack>
-        </Paper>
-      </Stack>
+          <Button
+            variant="light"
+            leftSection={<IconCamera size={18} />}
+            onClick={openCamera}
+            disabled={parseMutation.isPending}
+            fullWidth
+          >
+            {t('wines:import.upload.takePhoto')}
+          </Button>
+        </Stack>
+      </Paper>
 
       <CameraCapture
         opened={cameraOpened}
@@ -342,6 +304,6 @@ function ImportWines() {
           handleDrop([file])
         }}
       />
-    </Container>
+    </Page>
   )
 }

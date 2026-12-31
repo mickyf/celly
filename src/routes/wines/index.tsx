@@ -1,15 +1,13 @@
-import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import { AuthSplash } from '../../components/AuthSplash'
-import type { User } from '@supabase/supabase-js'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Container, Title, Text, Button, Stack, Group, SimpleGrid, Modal, Progress, ActionIcon, Badge, CloseButton } from '@mantine/core'
 import { IconPlus, IconSparkles, IconBottle, IconFileImport } from '@tabler/icons-react'
-import { supabase } from '../../lib/supabase'
 import { useEffect, useState, useMemo } from 'react'
 import { useWines, useDeleteWine } from '../../hooks/useWines'
 import { useWineries } from '../../hooks/useWineries'
 import { useStockMovements } from '../../hooks/useStockMovements'
 import { useBulkEnrichWines } from '../../hooks/useWineEnrichment'
 import { WineCard } from '../../components/WineCard'
+import { ConfirmDeleteModal } from '../../components/ConfirmDeleteModal'
 import { EmptyState } from '../../components/EmptyState'
 import { WineGridSkeleton } from '../../components/skeletons'
 import { WineFilters, type WineFilterValues } from '../../components/WineFilters'
@@ -82,8 +80,6 @@ function WineList() {
   const { t } = useTranslation(['wines', 'common'])
   const navigate = useNavigate()
   const search = Route.useSearch()
-  const [user, setUser] = useState<User | null>(null)
-  const [authLoading, setAuthLoading] = useState(true)
   const { data: wines, isLoading } = useWines()
   const { data: wineries } = useWineries()
   const { data: allStockMovements } = useStockMovements()
@@ -147,13 +143,6 @@ function WineList() {
       replace: true,
     })
   }
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setAuthLoading(false)
-    })
-  }, [])
 
   const restockedWineIdsInBatch = useMemo(() => {
     if (!search.importBatchId || !allStockMovements) return null
@@ -248,14 +237,6 @@ function WineList() {
     () => (wines ? wines.filter(wineNeedsEnrichment).length : 0),
     [wines],
   )
-
-  if (authLoading) {
-    return <AuthSplash />
-  }
-
-  if (!user) {
-    return <Navigate to="/login" />
-  }
 
   return (
     <>
@@ -406,19 +387,13 @@ function WineList() {
         </Stack>
       </Container>
 
-      <Modal opened={deleteOpened} onClose={deleteHandlers.close} title={t('common:confirmDelete.title')} centered>
-        <Stack>
-          <Text>{t('wines:detail.confirmDelete')}</Text>
-          <Group justify="flex-end">
-            <Button variant="default" onClick={deleteHandlers.close}>
-              {t('common:confirmDelete.cancel')}
-            </Button>
-            <Button color="red" onClick={confirmDelete} loading={deleteWine.isPending}>
-              {t('common:confirmDelete.delete')}
-            </Button>
-          </Group>
-        </Stack>
-      </Modal>
+      <ConfirmDeleteModal
+        opened={deleteOpened}
+        onClose={deleteHandlers.close}
+        onConfirm={confirmDelete}
+        message={t('wines:detail.confirmDelete')}
+        isLoading={deleteWine.isPending}
+      />
 
       {!enrichModalOpened && imagesToReview.length > 0 && (
         <WineOfferModal

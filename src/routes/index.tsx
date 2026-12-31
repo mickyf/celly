@@ -1,6 +1,4 @@
-import { createFileRoute, Link, Navigate, useNavigate } from '@tanstack/react-router'
-import { AuthSplash } from '../components/AuthSplash'
-import type { User } from '@supabase/supabase-js'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   ActionIcon,
   Container,
@@ -21,8 +19,6 @@ import {
   IconArrowRight,
   IconPlus,
 } from '@tabler/icons-react'
-import { supabase } from '../lib/supabase'
-import { useEffect, useState } from 'react'
 import { useDashboardStats } from '../hooks/useDashboard'
 import { useTranslation } from 'react-i18next'
 import { DashboardStatsSkeleton } from '../components/skeletons'
@@ -51,24 +47,7 @@ export const Route = createFileRoute('/')({
 function Dashboard() {
   const { t } = useTranslation(['dashboard', 'common'])
   const navigate = useNavigate()
-  const [user, setUser] = useState<User | null>(null)
-  const [authLoading, setAuthLoading] = useState(true)
   const { data: stats, isLoading } = useDashboardStats()
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setAuthLoading(false)
-    })
-  }, [])
-
-  if (authLoading) {
-    return <AuthSplash />
-  }
-
-  if (!user) {
-    return <Navigate to="/login" />
-  }
 
   if (isLoading || !stats) {
     return (

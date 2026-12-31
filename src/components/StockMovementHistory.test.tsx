@@ -1,13 +1,13 @@
 import { describe, it, expect, vi } from 'vitest'
-import { screen } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
 const updateMutateAsync = vi.fn(async () => ({}))
-const deleteMutateAsync = vi.fn(async () => 'w-1')
+const deleteMutate = vi.fn()
 
 vi.mock('../hooks/useStockMovements', () => ({
   useUpdateStockMovement: () => ({ mutateAsync: updateMutateAsync, isPending: false }),
-  useDeleteStockMovement: () => ({ mutateAsync: deleteMutateAsync, isPending: false }),
+  useDeleteStockMovement: () => ({ mutate: deleteMutate, isPending: false }),
 }))
 
 import { renderWithProviders } from '../test/renderWithProviders'
@@ -56,34 +56,18 @@ describe('StockMovementHistory', () => {
     expect(screen.getByText('Drunk at dinner')).toBeInTheDocument()
   })
 
-  it('confirms before calling deleteMovement and skips the call when cancelled', async () => {
+  it('deletes only after confirming in the dialog', async () => {
     const user = userEvent.setup()
-    deleteMutateAsync.mockClear()
-    const confirmFn = vi.fn(() => false)
-    Object.defineProperty(window, 'confirm', { configurable: true, value: confirmFn })
-
-    renderWithProviders(
-      <StockMovementHistory wineId="w-1" movements={[movement()]} />,
-    )
+    renderWithProviders(<StockMovementHistory wineId="w-1" movements={[movement({ id: 'm-99' })]} />)
+    const buttonIn = (dialog: HTMLElement, name: string) => within(dialog).getByRole('button', { name })
 
     await user.click(screen.getByRole('button', { name: /delete/i }))
-    expect(confirmFn).toHaveBeenCalled()
-    expect(deleteMutateAsync).not.toHaveBeenCalled()
-  })
-
-  it('calls deleteMovement.mutateAsync with the right id when confirmed', async () => {
-    const user = userEvent.setup()
-    deleteMutateAsync.mockClear()
-    Object.defineProperty(window, 'confirm', {
-      configurable: true,
-      value: vi.fn(() => true),
-    })
-
-    renderWithProviders(
-      <StockMovementHistory wineId="w-1" movements={[movement({ id: 'm-99' })]} />,
-    )
+    await user.click(buttonIn(await screen.findByRole('dialog'), 'Cancel'))
+    expect(deleteMutate).not.toHaveBeenCalled()
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
     await user.click(screen.getByRole('button', { name: /delete/i }))
-    expect(deleteMutateAsync).toHaveBeenCalledWith({ id: 'm-99', wineId: 'w-1' })
+    await user.click(buttonIn(await screen.findByRole('dialog'), 'Delete'))
+    expect(deleteMutate).toHaveBeenCalledWith({ id: 'm-99', wineId: 'w-1' }, expect.anything())
   })
 })

@@ -1,6 +1,4 @@
-import { createFileRoute, Link, Navigate, useNavigate } from '@tanstack/react-router'
-import { AuthSplash } from '../components/AuthSplash'
-import type { User } from '@supabase/supabase-js'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import {
   Anchor,
   Container,
@@ -32,8 +30,7 @@ import {
   IconTrash,
   IconShoppingCart,
 } from '@tabler/icons-react'
-import { supabase } from '../lib/supabase'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useWines } from '../hooks/useWines'
 import { useFoodPairing } from '../hooks/useFoodPairing'
 import { useTastingNotes } from '../hooks/useTastingNotes'
@@ -66,8 +63,6 @@ function formatRelativeTime(timestamp: number, locale: string, now: number = Dat
 function FoodPairing() {
   const { t, i18n } = useTranslation(['pairing', 'common', 'wines'])
   const navigate = useNavigate()
-  const [user, setUser] = useState<User | null>(null)
-  const [authLoading, setAuthLoading] = useState(true)
   const [menu, setMenu] = useState('')
   const [wineTypes, setWineTypes] = useState<WineType[]>([])
   const [priceLevels, setPriceLevels] = useState<PriceLevel[]>([])
@@ -92,13 +87,6 @@ function FoodPairing() {
     () => selectPairableWines(wines ?? [], wineTypes),
     [wines, wineTypes],
   )
-
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setAuthLoading(false)
-    })
-  }, [])
 
   const show = (entry: Pairing | null, fromCache = false) => {
     setActiveId(entry?.id ?? null)
@@ -152,14 +140,6 @@ function FoodPairing() {
   const newRatings = countNewRatings(profile, history, tastingNotes ?? [])
   const profileHint = !profile ? 'create' : newRatings >= RATINGS_FOR_UPDATE ? 'update' : null
   const canAsk = menu.trim() !== '' && !pairingMutation.isPending
-
-  if (authLoading) {
-    return <AuthSplash />
-  }
-
-  if (!user) {
-    return <Navigate to="/login" />
-  }
 
   if (winesLoading || wineriesLoading || notesLoading || historyLoading || profileLoading) {
     return (

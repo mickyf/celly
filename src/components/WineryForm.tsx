@@ -1,6 +1,7 @@
 import { useForm } from '@mantine/form'
-import { TextInput, Button, Stack, Group, Paper, Select, ActionIcon, Tooltip } from '@mantine/core'
+import { TextInput, Stack, Paper, Select, ActionIcon, Tooltip } from '@mantine/core'
 import { IconSparkles } from '@tabler/icons-react'
+import { FormActions } from './FormActions'
 import { useTranslation } from 'react-i18next'
 import { getCountryOptions } from '../constants/countries'
 import type { Tables } from '../types/database'
@@ -119,29 +120,11 @@ export function WineryForm({
         </Paper>
       </Stack>
 
-      <Group
-        justify="flex-end"
-        wrap="nowrap"
-        p="md"
-        style={{
-          position: 'sticky',
-          bottom: 0,
-          backgroundColor: 'var(--mantine-color-body)',
-          borderTop: '1px solid var(--mantine-color-default-border)',
-          zIndex: 100
-        }}
-      >
-        {onCancel && (
-          <Button variant="default" onClick={onCancel}>
-            {t('common:buttons.cancel')}
-          </Button>
-        )}
-        <Button type="submit" loading={isLoading}>
-          {winery
-            ? t('wineries:form.buttons.updateWinery')
-            : t('wineries:form.buttons.addWinery')}
-        </Button>
-      </Group>
+      <FormActions
+        submitLabel={winery ? t('wineries:form.buttons.updateWinery') : t('wineries:form.buttons.addWinery')}
+        onCancel={onCancel}
+        isLoading={isLoading}
+      />
     </form>
   )
 }

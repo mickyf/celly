@@ -8,7 +8,6 @@ import {
     Badge,
     Button,
     ActionIcon,
-    Modal,
     Menu,
     useMantineTheme,
 } from '@mantine/core'
@@ -18,6 +17,7 @@ import { useTranslation } from 'react-i18next'
 import { useMemo, useState } from 'react'
 import { useDisclosure } from '@mantine/hooks'
 import { useDeleteShelf, useUnplaceWine, type SlotWithWine } from '../hooks/useWineLocations'
+import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { RateWineModal } from './RateWineModal'
 import { useAddStockMovement } from '../hooks/useStockMovements'
 
@@ -113,26 +113,14 @@ export function CellarVisualizer({ cellarId, slots, onAddShelf, onSlotClick, onE
     return (
         <>
         <RateWineModal wine={wineToRate} onClose={() => setWineToRate(null)} />
-        <Modal
+        <ConfirmDeleteModal
             opened={confirmOpened}
             onClose={closeConfirm}
+            onConfirm={confirmDelete}
             title={t('wines:overview.deleteShelf')}
-            centered
-        >
-            <Stack>
-                <Text size="sm">
-                    {shelfToDelete !== null && t('wines:overview.confirmDeleteShelf', { n: shelfToDelete })}
-                </Text>
-                <Group justify="flex-end">
-                    <Button variant="default" onClick={closeConfirm}>
-                        {t('common:buttons.cancel')}
-                    </Button>
-                    <Button color="red" onClick={confirmDelete} loading={deleteShelf.isPending}>
-                        {t('common:buttons.delete')}
-                    </Button>
-                </Group>
-            </Stack>
-        </Modal>
+            message={shelfToDelete !== null ? t('wines:overview.confirmDeleteShelf', { n: shelfToDelete }) : ''}
+            isLoading={deleteShelf.isPending}
+        />
         <Stack gap="xl">
             {shelves.map(({ shelf, rows, columns, slots: shelfSlots }) => {
                 const slotMap = new Map<string, SlotWithWine>()

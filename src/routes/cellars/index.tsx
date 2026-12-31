@@ -1,12 +1,9 @@
 import { createFileRoute } from '@tanstack/react-router'
 import {
   Text,
-  Container,
   Stack,
   Select,
   Group,
-  Loader,
-  Center,
   Paper,
   Alert,
   Modal,
@@ -30,7 +27,7 @@ import {
 } from '../../hooks/useWineLocations'
 import { useWines } from '../../hooks/useWines'
 import { CellarVisualizer } from '../../components/CellarVisualizer'
-import { PageHeader } from '../../components/PageHeader'
+import { Page } from '../../components/Page'
 
 export const Route = createFileRoute('/cellars/')({
   component: CellarOverview,
@@ -200,12 +197,13 @@ function CellarOverview() {
     deleteSlots.mutate({ slotIds: ids, cellarId: effectiveCellarId })
   }
 
+  const breadcrumbs = [
+    { label: t('common:breadcrumbs.home'), to: '/' },
+    { label: t('wines:overview.title') },
+  ]
+
   if (cellarsLoading) {
-    return (
-      <Center h="100vh">
-        <Loader size="xl" />
-      </Center>
-    )
+    return <Page breadcrumbs={breadcrumbs} title="" isLoading />
   }
 
   const cellarModal = (
@@ -227,201 +225,188 @@ function CellarOverview() {
 
   if (!cellars || cellars.length === 0) {
     return (
-      <Container size="xl">
-        <Stack gap="lg">
-          {cellarModal}
-          <PageHeader
-            title={t('wines:overview.title')}
-            breadcrumbs={[{ label: t('common:breadcrumbs.home'), to: '/' }, { label: t('wines:overview.title') }]}
-          />
-          <Paper shadow="sm" p="xl" withBorder>
-            <Stack align="center" gap="md">
-              <Alert icon={<IconInfoCircle size={16} />} title={t('wines:overview.emptyTitle')} color="blue" variant="light" w="100%">
-                {t('wines:overview.emptyMessage')}
-              </Alert>
-              <Button leftSection={<IconPlus size={18} />} onClick={openCellarModal} size="md">
-                {t('wines:form.buttons.addCellar')}
-              </Button>
-            </Stack>
-          </Paper>
-        </Stack>
-      </Container>
+      <Page size="xl" breadcrumbs={breadcrumbs} title={t('wines:overview.title')}>
+        {cellarModal}
+        <Paper shadow="sm" p="xl" withBorder>
+          <Stack align="center" gap="md">
+            <Alert icon={<IconInfoCircle size={16} />} title={t('wines:overview.emptyTitle')} color="blue" variant="light" w="100%">
+              {t('wines:overview.emptyMessage')}
+            </Alert>
+            <Button leftSection={<IconPlus size={18} />} onClick={openCellarModal} size="md">
+              {t('wines:form.buttons.addCellar')}
+            </Button>
+          </Stack>
+        </Paper>
+      </Page>
     )
   }
 
   return (
-    <Container size="xl">
-      <Stack gap="lg">
-        {cellarModal}
+    <Page size="xl" breadcrumbs={breadcrumbs} title={t('wines:overview.title')}>
+      {cellarModal}
 
-        {/* Add shelf modal */}
-        <Modal opened={shelfModalOpened} onClose={closeShelfModal} title={t('wines:overview.addShelf')}>
-          <Stack>
-            <Text size="sm" c="dimmed">{t('wines:overview.shelfRowsColumnsHint')}</Text>
-            <Group grow>
-              <NumberInput
-                label={t('wines:overview.rows')}
-                min={1}
-                max={50}
-                value={newShelfRows}
-                onChange={(v) => setNewShelfRows(typeof v === 'number' ? v : 1)}
-              />
-              <NumberInput
-                label={t('wines:overview.columns')}
-                min={1}
-                max={50}
-                value={newShelfColumns}
-                onChange={(v) => setNewShelfColumns(typeof v === 'number' ? v : 1)}
-              />
-            </Group>
-            <Button onClick={handleCreateShelf} loading={createShelf.isPending}>
-              {t('common:buttons.save')}
+      {/* Add shelf modal */}
+      <Modal opened={shelfModalOpened} onClose={closeShelfModal} title={t('wines:overview.addShelf')}>
+        <Stack>
+          <Text size="sm" c="dimmed">{t('wines:overview.shelfRowsColumnsHint')}</Text>
+          <Group grow>
+            <NumberInput
+              label={t('wines:overview.rows')}
+              min={1}
+              max={50}
+              value={newShelfRows}
+              onChange={(v) => setNewShelfRows(typeof v === 'number' ? v : 1)}
+            />
+            <NumberInput
+              label={t('wines:overview.columns')}
+              min={1}
+              max={50}
+              value={newShelfColumns}
+              onChange={(v) => setNewShelfColumns(typeof v === 'number' ? v : 1)}
+            />
+          </Group>
+          <Button onClick={handleCreateShelf} loading={createShelf.isPending}>
+            {t('common:buttons.save')}
+          </Button>
+        </Stack>
+      </Modal>
+
+      {/* Place wine modal */}
+      <Modal opened={placeModalOpened} onClose={closePlaceModal} title={t('wines:overview.place.title')}>
+        <Stack>
+          {activeSlot && (
+            <Text size="sm" c="dimmed">
+              {t('wines:overview.place.subtitle', {
+                shelf: activeSlot.shelf,
+                row: activeSlot.row,
+                column: activeSlot.column,
+              })}
+            </Text>
+          )}
+          {wineOptions.length === 0 ? (
+            <Alert color="blue" variant="light">{t('wines:overview.place.noUnplaced')}</Alert>
+          ) : (
+            <Select
+              label={t('wines:overview.place.selectLabel')}
+              placeholder={t('wines:overview.place.selectPlaceholder')}
+              data={wineOptions}
+              value={selectedWineId}
+              onChange={(value) => {
+                setSelectedWineId(value)
+                handlePlaceWine(value)
+              }}
+              searchable
+              required
+            />
+          )}
+          <Group justify="flex-end">
+            <Button variant="default" onClick={closePlaceModal}>
+              {t('common:buttons.cancel')}
             </Button>
+          </Group>
+        </Stack>
+      </Modal>
+
+      <Paper shadow="sm" p="md" withBorder>
+        <Group justify="space-between" align="flex-end" wrap="nowrap" gap="md">
+          <Group align="flex-end" gap="xs" style={{ flex: 1, minWidth: 0 }}>
+            <Select
+              label={t('wines:form.labels.cellar')}
+              placeholder={t('wines:form.placeholders.cellar')}
+              data={cellarOptions}
+              value={effectiveCellarId}
+              onChange={setSelectedCellarId}
+              style={{ flex: 1, minWidth: 0, maxWidth: 300 }}
+            />
+            <ActionIcon
+              variant="subtle"
+              size="lg"
+              onClick={openCellarModal}
+              title={t('wines:form.buttons.addCellar')}
+              aria-label={t('wines:form.buttons.addCellar')}
+              mb={4}
+            >
+              <IconPlus size={20} />
+            </ActionIcon>
+          </Group>
+          <Stack gap={0} align="flex-end">
+            <Text fw={700} size="xl">{occupiedCount} / {slots?.length ?? 0}</Text>
+            <Text size="xs" c="dimmed">{t('common:plurals.bottle_other')}</Text>
           </Stack>
-        </Modal>
+        </Group>
+      </Paper>
 
-        {/* Place wine modal */}
-        <Modal opened={placeModalOpened} onClose={closePlaceModal} title={t('wines:overview.place.title')}>
-          <Stack>
-            {activeSlot && (
-              <Text size="sm" c="dimmed">
-                {t('wines:overview.place.subtitle', {
-                  shelf: activeSlot.shelf,
-                  row: activeSlot.row,
-                  column: activeSlot.column,
-                })}
-              </Text>
-            )}
-            {wineOptions.length === 0 ? (
-              <Alert color="blue" variant="light">{t('wines:overview.place.noUnplaced')}</Alert>
-            ) : (
-              <Select
-                label={t('wines:overview.place.selectLabel')}
-                placeholder={t('wines:overview.place.selectPlaceholder')}
-                data={wineOptions}
-                value={selectedWineId}
-                onChange={(value) => {
-                  setSelectedWineId(value)
-                  handlePlaceWine(value)
-                }}
-                searchable
-                required
-              />
-            )}
-            <Group justify="flex-end">
-              <Button variant="default" onClick={closePlaceModal}>
-                {t('common:buttons.cancel')}
-              </Button>
-            </Group>
-          </Stack>
-        </Modal>
-
-        <PageHeader
-          title={t('wines:overview.title')}
-          breadcrumbs={[{ label: t('common:breadcrumbs.home'), to: '/' }, { label: t('wines:overview.title') }]}
-        />
-
-        <Paper shadow="sm" p="md" withBorder>
-          <Group justify="space-between" align="flex-end" wrap="nowrap" gap="md">
-            <Group align="flex-end" gap="xs" style={{ flex: 1, minWidth: 0 }}>
-              <Select
-                label={t('wines:form.labels.cellar')}
-                placeholder={t('wines:form.placeholders.cellar')}
-                data={cellarOptions}
-                value={effectiveCellarId}
-                onChange={setSelectedCellarId}
-                style={{ flex: 1, minWidth: 0, maxWidth: 300 }}
-              />
+      {/* Edit shelf modal */}
+      <Modal
+        opened={editShelfModalOpened}
+        onClose={() => { closeEditShelfModal(); setEditingShelf(null) }}
+        title={editingShelf !== null ? t('wines:overview.shelfNumber', { n: editingShelf }) : ''}
+      >
+        <Stack>
+          <Text size="sm" c="dimmed">{t('wines:overview.shelfRowsColumnsHint')}</Text>
+          <Group justify="space-between">
+            <Text>{t('wines:overview.rows')}</Text>
+            <Group gap="xs">
               <ActionIcon
-                variant="subtle"
-                size="lg"
-                onClick={openCellarModal}
-                title={t('wines:form.buttons.addCellar')}
-                aria-label={t('wines:form.buttons.addCellar')}
-                mb={4}
+                variant="light"
+                onClick={handleRemoveRow}
+                disabled={editingRows <= 1 || lastRowOccupied}
+                loading={deleteSlots.isPending}
+                aria-label={t('common:buttons.delete')}
               >
-                <IconPlus size={20} />
+                <IconMinus size={16} />
+              </ActionIcon>
+              <Text fw={700} w={32} ta="center">{editingRows}</Text>
+              <ActionIcon
+                variant="light"
+                onClick={handleAddRow}
+                loading={addSlots.isPending}
+                aria-label={t('common:buttons.add', { defaultValue: 'Add' })}
+              >
+                <IconPlus size={16} />
               </ActionIcon>
             </Group>
-            <Stack gap={0} align="flex-end">
-              <Text fw={700} size="xl">{occupiedCount} / {slots?.length ?? 0}</Text>
-              <Text size="xs" c="dimmed">{t('common:plurals.bottle_other')}</Text>
-            </Stack>
           </Group>
-        </Paper>
+          <Group justify="space-between">
+            <Text>{t('wines:overview.columns')}</Text>
+            <Group gap="xs">
+              <ActionIcon
+                variant="light"
+                onClick={handleRemoveColumn}
+                disabled={editingColumns <= 1 || lastColumnOccupied}
+                loading={deleteSlots.isPending}
+                aria-label={t('common:buttons.delete')}
+              >
+                <IconMinus size={16} />
+              </ActionIcon>
+              <Text fw={700} w={32} ta="center">{editingColumns}</Text>
+              <ActionIcon
+                variant="light"
+                onClick={handleAddColumn}
+                loading={addSlots.isPending}
+                aria-label={t('common:buttons.add', { defaultValue: 'Add' })}
+              >
+                <IconPlus size={16} />
+              </ActionIcon>
+            </Group>
+          </Group>
+          <Group justify="flex-end">
+            <Button variant="default" onClick={() => { closeEditShelfModal(); setEditingShelf(null) }}>
+              {t('common:buttons.close')}
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
 
-        {/* Edit shelf modal */}
-        <Modal
-          opened={editShelfModalOpened}
-          onClose={() => { closeEditShelfModal(); setEditingShelf(null) }}
-          title={editingShelf !== null ? t('wines:overview.shelfNumber', { n: editingShelf }) : ''}
-        >
-          <Stack>
-            <Text size="sm" c="dimmed">{t('wines:overview.shelfRowsColumnsHint')}</Text>
-            <Group justify="space-between">
-              <Text>{t('wines:overview.rows')}</Text>
-              <Group gap="xs">
-                <ActionIcon
-                  variant="light"
-                  onClick={handleRemoveRow}
-                  disabled={editingRows <= 1 || lastRowOccupied}
-                  loading={deleteSlots.isPending}
-                  aria-label={t('common:buttons.delete')}
-                >
-                  <IconMinus size={16} />
-                </ActionIcon>
-                <Text fw={700} w={32} ta="center">{editingRows}</Text>
-                <ActionIcon
-                  variant="light"
-                  onClick={handleAddRow}
-                  loading={addSlots.isPending}
-                  aria-label={t('common:buttons.add', { defaultValue: 'Add' })}
-                >
-                  <IconPlus size={16} />
-                </ActionIcon>
-              </Group>
-            </Group>
-            <Group justify="space-between">
-              <Text>{t('wines:overview.columns')}</Text>
-              <Group gap="xs">
-                <ActionIcon
-                  variant="light"
-                  onClick={handleRemoveColumn}
-                  disabled={editingColumns <= 1 || lastColumnOccupied}
-                  loading={deleteSlots.isPending}
-                  aria-label={t('common:buttons.delete')}
-                >
-                  <IconMinus size={16} />
-                </ActionIcon>
-                <Text fw={700} w={32} ta="center">{editingColumns}</Text>
-                <ActionIcon
-                  variant="light"
-                  onClick={handleAddColumn}
-                  loading={addSlots.isPending}
-                  aria-label={t('common:buttons.add', { defaultValue: 'Add' })}
-                >
-                  <IconPlus size={16} />
-                </ActionIcon>
-              </Group>
-            </Group>
-            <Group justify="flex-end">
-              <Button variant="default" onClick={() => { closeEditShelfModal(); setEditingShelf(null) }}>
-                {t('common:buttons.close')}
-              </Button>
-            </Group>
-          </Stack>
-        </Modal>
-
-        {effectiveCellarId && slots && (
-          <CellarVisualizer
-            cellarId={effectiveCellarId}
-            slots={slots}
-            onAddShelf={openShelfModal}
-            onSlotClick={handleSlotClick}
-            onEditShelf={handleOpenEditShelf}
-          />
-        )}
-      </Stack>
-    </Container>
+      {effectiveCellarId && slots && (
+        <CellarVisualizer
+          cellarId={effectiveCellarId}
+          slots={slots}
+          onAddShelf={openShelfModal}
+          onSlotClick={handleSlotClick}
+          onEditShelf={handleOpenEditShelf}
+        />
+      )}
+    </Page>
   )
 }

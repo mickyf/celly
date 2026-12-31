@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useState } from 'react'
 import type { Database } from '../types/database'
 import dayjs from 'dayjs'
+import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { StockMovementForm, type StockMovementFormValues } from './StockMovementForm'
 import { useUpdateStockMovement, useDeleteStockMovement } from '../hooks/useStockMovements'
 
@@ -17,6 +18,7 @@ interface StockMovementHistoryProps {
 export function StockMovementHistory({ movements, wineId }: StockMovementHistoryProps) {
   const { t } = useTranslation(['wines', 'common'])
   const [editingMovement, setEditingMovement] = useState<StockMovement | null>(null)
+  const [deletingId, setDeletingId] = useState<string | null>(null)
   const updateMovement = useUpdateStockMovement()
   const deleteMovement = useDeleteStockMovement()
 
@@ -30,10 +32,9 @@ export function StockMovementHistory({ movements, wineId }: StockMovementHistory
     setEditingMovement(null)
   }
 
-  const handleDelete = async (id: string) => {
-    if (window.confirm(t('wines:stockMovement.deleteConfirm'))) {
-      await deleteMovement.mutateAsync({ id, wineId })
-    }
+  const handleDelete = () => {
+    if (!deletingId) return
+    deleteMovement.mutate({ id: deletingId, wineId }, { onSettled: () => setDeletingId(null) })
   }
 
   if (movements.length === 0) {
@@ -95,7 +96,7 @@ export function StockMovementHistory({ movements, wineId }: StockMovementHistory
                   color="red"
                   size="xs"
                   leftSection={<IconTrash size={14} />}
-                  onClick={() => handleDelete(movement.id)}
+                  onClick={() => setDeletingId(movement.id)}
                 >
                   {t('common:buttons.delete')}
                 </Button>
@@ -104,6 +105,14 @@ export function StockMovementHistory({ movements, wineId }: StockMovementHistory
           </Timeline.Item>
         ))}
       </Timeline>
+
+      <ConfirmDeleteModal
+        opened={deletingId !== null}
+        onClose={() => setDeletingId(null)}
+        onConfirm={handleDelete}
+        message={t('wines:stockMovement.deleteConfirm')}
+        isLoading={deleteMovement.isPending}
+      />
 
       <Modal
         opened={!!editingMovement}

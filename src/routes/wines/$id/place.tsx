@@ -1,14 +1,9 @@
-import { createFileRoute, Navigate, useNavigate } from '@tanstack/react-router'
-import type { User } from '@supabase/supabase-js'
+import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import {
-  Container,
-  Title,
   Text,
   Stack,
   Group,
   Button,
-  Loader,
-  Center,
   Paper,
   Modal,
   TextInput,
@@ -19,8 +14,7 @@ import {
   Badge,
 } from '@mantine/core'
 import { IconCheck, IconInfoCircle, IconPlus } from '@tabler/icons-react'
-import { supabase } from '../../../lib/supabase'
-import { useEffect, useState, useMemo } from 'react'
+import { useState, useMemo } from 'react'
 import { useDisclosure } from '@mantine/hooks'
 import { useWine } from '../../../hooks/useWines'
 import { useCellars, useAddCellar } from '../../../hooks/useCellars'
@@ -32,22 +26,30 @@ import {
   type SlotWithWine,
 } from '../../../hooks/useWineLocations'
 import { CellarVisualizer } from '../../../components/CellarVisualizer'
-import { PageHeader } from '../../../components/PageHeader'
-import type { BreadcrumbItem } from '../../../components/Breadcrumb'
+import { Page } from '../../../components/Page'
+import { useGoBack } from '../../../hooks/useGoBack'
+import { parseWineContext, wineBreadcrumbs, type WineContext } from '../../../lib/wineContext'
 import { useTranslation } from 'react-i18next'
-import { RouteError } from '../../../components/RouteError'
+
+interface PlaceWineSearch extends WineContext {
+  /** Set right after adding the wine: its page comes next instead of last. */
+  added?: boolean
+}
 
 export const Route = createFileRoute('/wines/$id/place')({
   component: PlaceWine,
-  errorComponent: RouteError,
+  validateSearch: (search: Record<string, unknown>): PlaceWineSearch => ({
+    ...parseWineContext(search),
+    added: search.added === true || undefined,
+  }),
 })
 
 function PlaceWine() {
   const { t } = useTranslation(['wines', 'common'])
   const { id } = Route.useParams()
+  const { added, ...context } = Route.useSearch()
   const navigate = useNavigate()
-  const [user, setUser] = useState<User | null>(null)
-  const [authLoading, setAuthLoading] = useState(true)
+  const goBack = useGoBack()
   const { data: wine, isLoading: wineLoading } = useWine(id)
   const { data: cellars, isLoading: cellarsLoading } = useCellars()
   const [selectedCellarId, setSelectedCellarId] = useState<string | null>(null)
@@ -67,13 +69,6 @@ function PlaceWine() {
   const [newShelfRows, setNewShelfRows] = useState(2)
   const [newShelfColumns, setNewShelfColumns] = useState(6)
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUser(session?.user ?? null)
-      setAuthLoading(false)
-    })
-  }, [])
-
   const placedCount = useMemo(
     () => (allSlots ?? []).filter((s) => s.wine_id === id).length,
     [allSlots, id],
@@ -91,15 +86,7 @@ function PlaceWine() {
     return Math.max(...slots.map((s) => s.shelf)) + 1
   }, [slots])
 
-  const breadcrumbs = useMemo(
-    (): BreadcrumbItem[] => [
-      { label: t('common:breadcrumbs.home'), to: '/' },
-      { label: t('common:breadcrumbs.myWines'), to: '/wines' },
-      { label: wine?.name ?? '...', to: `/wines/${id}` },
-      { label: t('wines:placeWine.breadcrumb'), to: undefined },
-    ],
-    [t, wine?.name, id],
-  )
+  const breadcrumbs = wineBreadcrumbs(t, wine, context, t('wines:placeWine.breadcrumb'))
 
   const handleSlotClick = (slot: SlotWithWine) => {
     if (slot.wine_id === id) {
@@ -137,28 +124,20 @@ function PlaceWine() {
     }
   }
 
-  const handleDone = () => navigate({ to: '/wines/$id', params: { id } })
-
-  if (authLoading || wineLoading || cellarsLoading) {
-    return (
-      <Center h="50vh">
-        <Loader size="lg" />
-      </Center>
-    )
+  const handleDone = () => {
+    const winePage = { to: '/wines/$id', params: { id }, search: context } as const
+    if (added) navigate({ ...winePage, replace: true })
+    else goBack(winePage)
   }
 
-  if (!user) return <Navigate to="/login" />
-
-  if (!wine) {
+  if (!wine || cellarsLoading) {
     return (
-      <Container size="lg">
-        <Stack gap="lg">
-          <PageHeader
-            breadcrumbs={breadcrumbs}
-            title={<Title order={1}>{t('wines:detail.notFound')}</Title>}
-          />
-        </Stack>
-      </Container>
+      <Page
+        breadcrumbs={breadcrumbs}
+        title=""
+        isLoading={wineLoading || cellarsLoading}
+        notFound={t('wines:detail.notFound')}
+      />
     )
   }
 
@@ -207,93 +186,86 @@ function PlaceWine() {
   )
 
   return (
-    <Container size="xl">
-      <Stack gap="lg">
-        {cellarModal}
-        {shelfModal}
+    <Page
+      size="xl"
+      breadcrumbs={breadcrumbs}
+      title={t('wines:placeWine.title', { name: wine.name })}
+      subtitle={t('wines:placeWine.subtitle')}
+      actions={
+        <Button leftSection={<IconCheck size={20} />} onClick={handleDone}>
+          {t('wines:placeWine.done')}
+        </Button>
+      }
+    >
+      {cellarModal}
+      {shelfModal}
 
-        <PageHeader
-          breadcrumbs={breadcrumbs}
-          title={
-            <div>
-              <Title order={1}>{t('wines:placeWine.title', { name: wine.name })}</Title>
-              <Text c="dimmed" size="lg">{t('wines:placeWine.subtitle')}</Text>
-            </div>
-          }
-          actions={
-            <Button leftSection={<IconCheck size={20} />} onClick={handleDone}>
-              {t('wines:placeWine.done')}
+      <Paper shadow="sm" p="md" withBorder>
+        <Group gap="sm" wrap="wrap">
+          <Badge color={unplacedCount === 0 ? 'green' : 'grape'} variant="light" size="lg">
+            {t('wines:placeWine.progress', { placed: placedCount, total: totalQuantity })}
+          </Badge>
+          {unplacedCount === 0 && totalQuantity > 0 ? (
+            <Text size="sm" c="dimmed">{t('wines:placeWine.allPlaced')}</Text>
+          ) : unplacedCount > 0 ? (
+            <Text size="sm" c="dimmed">{t('wines:placeWine.unplacedHint', { count: unplacedCount })}</Text>
+          ) : null}
+        </Group>
+      </Paper>
+
+      {!cellars || cellars.length === 0 ? (
+        <Paper shadow="sm" p="xl" withBorder>
+          <Stack align="center" gap="md">
+            <Alert
+              icon={<IconInfoCircle size={16} />}
+              title={t('wines:overview.emptyTitle')}
+              color="blue"
+              variant="light"
+              w="100%"
+            >
+              {t('wines:overview.emptyMessage')}
+            </Alert>
+            <Button leftSection={<IconPlus size={18} />} onClick={openCellarModal} size="md">
+              {t('wines:form.buttons.addCellar')}
             </Button>
-          }
-        />
-
-        <Paper shadow="sm" p="md" withBorder>
-          <Group gap="sm" wrap="wrap">
-            <Badge color={unplacedCount === 0 ? 'green' : 'grape'} variant="light" size="lg">
-              {t('wines:placeWine.progress', { placed: placedCount, total: totalQuantity })}
-            </Badge>
-            {unplacedCount === 0 && totalQuantity > 0 ? (
-              <Text size="sm" c="dimmed">{t('wines:placeWine.allPlaced')}</Text>
-            ) : unplacedCount > 0 ? (
-              <Text size="sm" c="dimmed">{t('wines:placeWine.unplacedHint', { count: unplacedCount })}</Text>
-            ) : null}
-          </Group>
+          </Stack>
         </Paper>
-
-        {!cellars || cellars.length === 0 ? (
-          <Paper shadow="sm" p="xl" withBorder>
-            <Stack align="center" gap="md">
-              <Alert
-                icon={<IconInfoCircle size={16} />}
-                title={t('wines:overview.emptyTitle')}
-                color="blue"
-                variant="light"
-                w="100%"
-              >
-                {t('wines:overview.emptyMessage')}
-              </Alert>
-              <Button leftSection={<IconPlus size={18} />} onClick={openCellarModal} size="md">
-                {t('wines:form.buttons.addCellar')}
-              </Button>
-            </Stack>
-          </Paper>
-        ) : (
-          <>
-            <Paper shadow="sm" p="md" withBorder>
-              <Group align="flex-end" gap="xs" wrap="nowrap">
-                <Select
-                  label={t('wines:form.labels.cellar')}
-                  placeholder={t('wines:form.placeholders.cellar')}
-                  data={cellarOptions}
-                  value={effectiveCellarId}
-                  onChange={setSelectedCellarId}
-                  style={{ flex: 1, minWidth: 0, maxWidth: 300 }}
-                />
-                <ActionIcon
-                  variant="subtle"
-                  size="lg"
-                  onClick={openCellarModal}
-                  title={t('wines:form.buttons.addCellar')}
-                  aria-label={t('wines:form.buttons.addCellar')}
-                  mb={4}
-                >
-                  <IconPlus size={20} />
-                </ActionIcon>
-              </Group>
-            </Paper>
-
-            {effectiveCellarId && slots && (
-              <CellarVisualizer
-                cellarId={effectiveCellarId}
-                slots={slots}
-                placeMode={{ wineId: id }}
-                onSlotClick={handleSlotClick}
-                onAddShelf={openShelfModal}
+      ) : (
+        <>
+          <Paper shadow="sm" p="md" withBorder>
+            <Group align="flex-end" gap="xs" wrap="nowrap">
+              <Select
+                label={t('wines:form.labels.cellar')}
+                placeholder={t('wines:form.placeholders.cellar')}
+                data={cellarOptions}
+                value={effectiveCellarId}
+                onChange={setSelectedCellarId}
+                style={{ flex: 1, minWidth: 0, maxWidth: 300 }}
               />
-            )}
-          </>
-        )}
-      </Stack>
-    </Container>
+              <ActionIcon
+                variant="subtle"
+                size="lg"
+                onClick={openCellarModal}
+                title={t('wines:form.buttons.addCellar')}
+                aria-label={t('wines:form.buttons.addCellar')}
+                mb={4}
+              >
+                <IconPlus size={20} />
+              </ActionIcon>
+            </Group>
+          </Paper>
+
+          {effectiveCellarId && slots && (
+            <CellarVisualizer
+              cellarId={effectiveCellarId}
+              slots={slots}
+              placeMode={{ wineId: id }}
+              onSlotClick={handleSlotClick}
+              onAddShelf={openShelfModal}
+            />
+          )}
+        </>
+      )}
+    </Page>
   )
 }

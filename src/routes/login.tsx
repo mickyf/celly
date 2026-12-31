@@ -87,7 +87,7 @@ function Login() {
         message: t('notifications.loggedIn'),
         color: 'green',
       })
-      navigate({ to: '/' })
+      navigate({ to: '/', replace: true })
     }
     setSubmitting(false)
   }
@@ -120,7 +120,7 @@ function Login() {
   }
 
   if (user) {
-    return <Navigate to="/" />
+    return <Navigate to="/" replace />
   }
 
   return (

@@ -1,38 +1,25 @@
-import { Stack, Button, Group } from '@mantine/core'
-import { IconArrowLeft } from '@tabler/icons-react'
-import { useRouter, useNavigate } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
-import { Breadcrumb, type BreadcrumbItem } from './Breadcrumb'
 import type { ReactNode } from 'react'
+import { Button, Group, Stack } from '@mantine/core'
+import { IconArrowLeft } from '@tabler/icons-react'
+import { useTranslation } from 'react-i18next'
+import { useGoBack } from '../hooks/useGoBack'
+import { Breadcrumb, type BreadcrumbItem } from './Breadcrumb'
 
 interface PageHeaderProps {
   breadcrumbs: BreadcrumbItem[]
-  onBack?: () => void // Custom back handler, defaults to router.history.back()
+  /** Defaults to where the user came from, or the parent breadcrumb. */
+  onBack?: () => void
   title?: ReactNode
   actions?: ReactNode
 }
 
 export function PageHeader({ breadcrumbs, onBack, title, actions }: PageHeaderProps) {
   const { t } = useTranslation('common')
-  const router = useRouter()
-  const navigate = useNavigate()
+  const goBack = useGoBack()
 
   const handleBack = () => {
-    if (onBack) {
-      onBack()
-    } else {
-      // Fallback: navigate to breadcrumb parent if no history
-      const parentBreadcrumb = breadcrumbs[breadcrumbs.length - 2]
-
-      if (window.history.length > 1) {
-        router.history.back()
-      } else if (parentBreadcrumb?.to) {
-        navigate({
-          to: parentBreadcrumb.to as never,
-          search: parentBreadcrumb.search as never,
-        })
-      }
-    }
+    const parent = breadcrumbs[breadcrumbs.length - 2]
+    goBack({ to: (parent?.to ?? '/') as never, search: parent?.search as never })
   }
 
   return (
@@ -40,7 +27,7 @@ export function PageHeader({ breadcrumbs, onBack, title, actions }: PageHeaderPr
       <Button
         variant="subtle"
         leftSection={<IconArrowLeft size={20} />}
-        onClick={handleBack}
+        onClick={onBack ?? handleBack}
         pl={0}
         style={{ alignSelf: 'flex-start' }}
       >

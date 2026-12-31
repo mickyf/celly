@@ -1,4 +1,5 @@
-import { Outlet, createRootRoute, Link, useNavigate } from '@tanstack/react-router'
+import { Outlet, createRootRoute, Link } from '@tanstack/react-router'
+import { useQueryClient } from '@tanstack/react-query'
 import { notifications } from '@mantine/notifications'
 import { AppShell, Burger, Group, NavLink, Title, Anchor } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
@@ -17,21 +18,22 @@ import { useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
 import { LanguageSelector } from '../components/LanguageSelector'
+import { AuthGate } from '../components/AuthGate'
 import { AppErrorBoundary } from '../components/ErrorBoundary'
 import { OfflineBanner } from '../components/OfflineBanner'
+import { clearUserData } from '../lib/clearUserData'
+import { isPublicPath } from '../lib/publicRoutes'
 import { setSentryUser } from '../lib/sentryUser'
 
 export const Route = createRootRoute({
   component: RootLayout,
 })
 
-const PUBLIC_ROUTE_PREFIXES = ['/login', '/forgot-password', '/reset-password']
-
 function RootLayout() {
   const [opened, { toggle, close }] = useDisclosure()
-  const [user, setUser] = useState<User | null>(null)
+  const [user, setUser] = useState<User | null>()
   const { t } = useTranslation(['common', 'auth'])
-  const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const intentionalSignOut = useRef(false)
 
   useEffect(() => {
@@ -48,31 +50,28 @@ function RootLayout() {
       setUser(currentUser)
       setSentryUser(currentUser)
 
+      if (event === 'SIGNED_OUT') clearUserData(queryClient)
+
       // Surface unintentional sign-outs (e.g. token refresh failure).
       if (event === 'SIGNED_OUT' && !intentionalSignOut.current) {
-        const onPublicRoute = PUBLIC_ROUTE_PREFIXES.some((p) =>
-          window.location.pathname.startsWith(p),
-        )
-        if (!onPublicRoute) {
+        if (!isPublicPath(window.location.pathname)) {
           notifications.show({
             title: t('auth:notifications.sessionExpiredTitle'),
             message: t('auth:notifications.sessionExpiredMessage'),
             color: 'orange',
           })
-          navigate({ to: '/login' })
         }
       }
       intentionalSignOut.current = false
     })
 
     return () => subscription.unsubscribe()
-  }, [navigate, t])
+  }, [t, queryClient])
 
   const handleSignOut = async () => {
     intentionalSignOut.current = true
     await supabase.auth.signOut()
     setSentryUser(null)
-    navigate({ to: '/login' })
   }
 
   return (
@@ -169,7 +168,9 @@ function RootLayout() {
 
         <AppShell.Main style={{ overflowX: 'hidden' }}>
           <OfflineBanner />
-          <Outlet />
+          <AuthGate user={user}>
+            <Outlet />
+          </AuthGate>
         </AppShell.Main>
       </AppShell>
     </AppErrorBoundary>

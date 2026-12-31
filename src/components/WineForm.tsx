@@ -17,6 +17,7 @@ import {
 import { Dropzone, IMAGE_MIME_TYPE } from '@mantine/dropzone'
 import { IconUpload, IconPhoto, IconX, IconCamera, IconPlus, IconSparkles } from '@tabler/icons-react'
 import { useEffect, useState, useMemo } from 'react'
+import { FormActions } from './FormActions'
 import { useTranslation } from 'react-i18next'
 import { useWineries, useAddWinery } from '../hooks/useWineries'
 import { useEnrichWineFromImage } from '../hooks/useWineEnrichment'
@@ -478,28 +479,11 @@ export function WineForm({ wine, prefill, initialPhoto, photoFromWeb, onSubmit, 
           </Paper>
         </Stack>
 
-        <Group
-          justify="flex-end"
-          wrap="nowrap"
-          gap="xs"
-          p="md"
-          style={{
-            position: 'sticky',
-            bottom: 0,
-            backgroundColor: 'var(--mantine-color-body)',
-            borderTop: '1px solid var(--mantine-color-default-border)',
-            zIndex: 100
-          }}
-        >
-          {onCancel && (
-            <Button variant="default" onClick={onCancel}>
-              {t('common:buttons.cancel')}
-            </Button>
-          )}
-          <Button type="submit" loading={isLoading}>
-            {wine ? t('wines:form.buttons.updateWine') : t('wines:form.buttons.addWine')}
-          </Button>
-        </Group>
+      <FormActions
+        submitLabel={wine ? t('wines:form.buttons.updateWine') : t('wines:form.buttons.addWine')}
+        onCancel={onCancel}
+        isLoading={isLoading}
+      />
       </form>
     </>
   )

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useForm } from '@mantine/form'
-import { Textarea, Button, Stack, Rating, Group } from '@mantine/core'
+import { Textarea, Stack, Rating } from '@mantine/core'
 import { DatePickerInput } from '@mantine/dates'
+import { FormActions } from './FormActions'
 import { useTranslation } from 'react-i18next'
 import type { Database } from '../types/database'
 
@@ -75,28 +76,12 @@ export function TastingNoteForm({
         />
       </Stack>
 
-      <Group
-        justify="flex-end"
-        wrap="nowrap"
-        mt="md"
-        p="md"
-        style={{
-          position: 'sticky',
-          bottom: 0,
-          backgroundColor: 'var(--mantine-color-body)',
-          borderTop: '1px solid var(--mantine-color-default-border)',
-          zIndex: 100
-        }}
-      >
-        {onCancel && (
-          <Button variant="default" onClick={onCancel}>
-            {cancelLabel ?? t('common:buttons.cancel')}
-          </Button>
-        )}
-        <Button type="submit" loading={isLoading}>
-          {note ? t('wines:tastingNote.form.buttons.updateNote') : t('wines:tastingNote.form.buttons.addNote')}
-        </Button>
-      </Group>
+      <FormActions
+        submitLabel={note ? t('wines:tastingNote.form.buttons.updateNote') : t('wines:tastingNote.form.buttons.addNote')}
+        onCancel={onCancel}
+        cancelLabel={cancelLabel}
+        isLoading={isLoading}
+      />
     </form>
   )
 }
