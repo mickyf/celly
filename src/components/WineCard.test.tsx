@@ -115,3 +115,11 @@ describe('WineCard', () => {
     expect(screen.getByText('Barbera')).toBeInTheDocument()
   })
 })
+
+it('names the missing data only when asked to', () => {
+  const { unmount } = renderWithProviders(<WineCard wine={baseWine} />)
+  expect(screen.queryByText(/^Missing/)).not.toBeInTheDocument()
+  unmount()
+  renderWithProviders(<WineCard wine={baseWine} showMissing />)
+  expect(screen.getByText('Missing: winery, region, food pairings')).toBeInTheDocument()
+})

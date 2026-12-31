@@ -525,5 +525,17 @@
     "empty": "No wines with a region and vintage in stock yet.",
     "noCountry": "Country unknown",
     "mixed": "Rated differently"
+  },
+  "missing": {
+    "label": "Missing: {{fields}}",
+    "winery": "winery",
+    "wineType": "type",
+    "region": "region",
+    "grapes": "grapes",
+    "vintage": "vintage",
+    "drinkingWindow": "drinking window",
+    "price": "price",
+    "bottleSize": "bottle size",
+    "foodPairings": "food pairings"
   }
 }

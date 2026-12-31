@@ -3,6 +3,7 @@ import {
   applyWineFilters,
   countActiveWineFilters,
   getDrinkWindowStatus,
+  getMissingFields,
   wineNeedsEnrichment,
   DEFAULT_WINE_FILTERS,
 } from './wineFilters'
@@ -22,7 +23,7 @@ const wine = (overrides: Partial<Wine> = {}): Wine => ({
   grapes: ['Pinot Noir'],
   id: 'w-1',
   import_batch_id: null,
-  region: null,
+  region: 'Piemont',
   price_source: null,
   name: 'Test Wine',
   photo_url: null,
@@ -325,8 +326,47 @@ describe('wineNeedsEnrichment', () => {
 })
 
 it('filters by region', () => {
-  const wines = [wine({ id: 'a', region: 'Piemont' }), wine({ id: 'b', region: 'Wallis' }), wine({ id: 'c' })]
+  const wines = [wine({ id: 'a', region: 'Piemont' }), wine({ id: 'b', region: 'Wallis' }), wine({ id: 'c', region: null })]
   const filters = { ...DEFAULT_WINE_FILTERS, regions: ['Piemont', 'Wallis'] }
   expect(applyWineFilters(wines, [], filters).map(({ id }) => id)).toEqual(['a', 'b'])
   expect(countActiveWineFilters(filters)).toBe(1)
+})
+
+describe('getMissingFields', () => {
+  it.each([
+    ['winery', { winery_id: null }],
+    ['wineType', { wine_type: null }],
+    ['region', { region: null }],
+    ['grapes', { grapes: [] }],
+    ['vintage', { vintage: null }],
+    ['drinkingWindow', { drink_window_years: null }],
+    ['price', { price: null }],
+    ['bottleSize', { bottle_size: null }],
+    ['foodPairings', { food_pairings: ' ' }],
+  ])('notices a missing %s, and so does the filter', (field, overrides) => {
+    const incomplete = wine(overrides as Partial<Wine>)
+    expect(getMissingFields(incomplete)).toEqual([field])
+    expect(applyWineFilters([incomplete, wine()], [], filters({ dataCompleteness: 'incomplete' }))).toEqual([incomplete])
+  })
+
+  it('accepts sparkling wine and port without a vintage, but no other wine', () => {
+    const noVintage = { vintage: null, drink_from_years: null, drink_window_years: null }
+    expect(getMissingFields(wine({ ...noVintage, wine_type: 'sparkling' }))).toEqual([])
+    expect(getMissingFields(wine({ ...noVintage, wine_type: 'port' }))).toEqual([])
+    expect(getMissingFields(wine(noVintage))).toEqual(['vintage', 'drinkingWindow'])
+  })
+})
+
+it('does not ask Claude for a region or bottle size alone', () => {
+  expect(wineNeedsEnrichment(wine({ region: null, bottle_size: null }))).toBe(false)
+})
+
+it.each([
+  ['vintage', { vintageMin: 2020 }, { vintage: null }],
+  ['vintage', { vintageMax: 2020 }, { vintage: null }],
+  ['price', { priceMin: 10 }, { price: null }],
+  ['price', { priceMax: 100 }, { price: null }],
+])('leaves out wines without a %s when a range is set', (_field, range, overrides) => {
+  const known = wine({ id: 'known' })
+  expect(applyWineFilters([known, wine(overrides)], [], filters(range))).toEqual([known])
 })

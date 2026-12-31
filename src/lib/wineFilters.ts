@@ -20,6 +20,12 @@ export const DEFAULT_WINE_FILTERS: WineFilterValues = {
   wineState: 'available',
 }
 
+/** Without a range everything matches; with one, a missing value doesn't. */
+function isInRange(value: number | null, min: number | null, max: number | null): boolean {
+  if (min === null && max === null) return true
+  return value !== null && value >= (min ?? -Infinity) && value <= (max ?? Infinity)
+}
+
 export function applyWineFilters(
   wines: Wine[],
   wineries: Pick<Winery, 'id' | 'name'>[] | undefined,
@@ -54,11 +60,8 @@ export function applyWineFilters(
       if (!wine.bottle_size || !filters.bottleSizes.includes(wine.bottle_size)) return false
     }
 
-    if (filters.vintageMin !== null && wine.vintage && wine.vintage < filters.vintageMin) return false
-    if (filters.vintageMax !== null && wine.vintage && wine.vintage > filters.vintageMax) return false
-
-    if (filters.priceMin !== null && wine.price && wine.price < filters.priceMin) return false
-    if (filters.priceMax !== null && wine.price && wine.price > filters.priceMax) return false
+    if (!isInRange(wine.vintage, filters.vintageMin, filters.vintageMax)) return false
+    if (!isInRange(wine.price, filters.priceMin, filters.priceMax)) return false
 
     if (filters.drinkingWindow !== 'all') {
       if (!wine.drink_window_start || !wine.drink_window_end) return false
@@ -71,13 +74,7 @@ export function applyWineFilters(
     }
 
     if (filters.dataCompleteness !== 'all') {
-      const hasGrapes = !!wine.grapes && wine.grapes.length > 0
-      const hasVintage = wine.vintage !== null
-      const hasDrinkWindow = wine.drink_from_years !== null && wine.drink_window_years !== null
-      const hasWinery = wine.winery_id !== null
-      const hasPrice = wine.price !== null
-
-      const isComplete = hasGrapes && hasVintage && hasDrinkWindow && hasWinery && hasPrice
+      const isComplete = getMissingFields(wine).length === 0
       if (filters.dataCompleteness === 'complete' && !isComplete) return false
       if (filters.dataCompleteness === 'incomplete' && isComplete) return false
     }
@@ -121,13 +118,29 @@ export function getDrinkWindowStatus(
   return 'ready'
 }
 
+/** Non-vintage wines are usual among these. */
+const TYPES_WITHOUT_VINTAGE = ['sparkling', 'port']
+
+/** What a wine lacks for complete data. Photos are left out, as many wines have none. */
+export function getMissingFields(wine: Wine) {
+  const vintageExpected = wine.vintage !== null || !TYPES_WITHOUT_VINTAGE.includes(wine.wine_type ?? '')
+  const missing = {
+    winery: wine.winery_id === null,
+    wineType: wine.wine_type === null,
+    region: !wine.region?.trim(),
+    grapes: !wine.grapes?.length,
+    vintage: wine.vintage === null && vintageExpected,
+    // Relative to the vintage, so there is none without it.
+    drinkingWindow:
+      (wine.drink_from_years === null || wine.drink_window_years === null) && vintageExpected,
+    price: wine.price === null,
+    bottleSize: wine.bottle_size === null,
+    foodPairings: !wine.food_pairings?.trim(),
+  }
+  return (Object.keys(missing) as (keyof typeof missing)[]).filter((field) => missing[field])
+}
+
+/** Regions have their own page, and Claude can't know the size of the bottle. */
 export function wineNeedsEnrichment(wine: Wine): boolean {
-  const needsGrapes = !wine.grapes || wine.grapes.length === 0
-  const needsVintage = wine.vintage === null
-  const needsDrinkWindow = wine.drink_from_years === null || wine.drink_window_years === null
-  const needsWinery = wine.winery_id === null
-  const needsPrice = wine.price === null
-  const needsFoodPairings = !wine.food_pairings || wine.food_pairings.trim().length === 0
-  const needsWineType = wine.wine_type === null
-  return needsGrapes || needsVintage || needsDrinkWindow || needsWinery || needsPrice || needsFoodPairings || needsWineType
+  return getMissingFields(wine).some((field) => field !== 'region' && field !== 'bottleSize')
 }

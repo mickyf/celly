@@ -339,6 +339,7 @@ function WineList() {
                         wine={wine}
                         winery={wine.winery_id ? wineryMap.get(wine.winery_id) : undefined}
                         recentStockMovement={recentStockMovementMap.get(wine.id)}
+                        showMissing={filters.dataCompleteness === 'incomplete'}
                         onView={() => navigate({ to: '/wines/$id', params: { id: wine.id } })}
                         onEdit={() => navigate({ to: '/wines/$id/edit', params: { id: wine.id } })}
                         onDelete={handleDelete}

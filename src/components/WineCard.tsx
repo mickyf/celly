@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import type { Database } from '../types/database'
 import dayjs from 'dayjs'
 import { useWinePhotoUrl } from '../hooks/useWinePhotoUrl'
-import { getDrinkWindowStatus } from '../lib/wineFilters'
+import { getDrinkWindowStatus, getMissingFields } from '../lib/wineFilters'
 import { WINE_TYPE_COLORS, getWineTypeLabel, isWineType } from '../constants/wineTypes'
 
 type Wine = Database['public']['Tables']['wines']['Row']
@@ -16,6 +16,8 @@ interface WineCardProps {
   wine: Wine
   winery?: Tables<'wineries'> | null
   recentStockMovement?: StockMovement | null
+  /** Says which data is missing. */
+  showMissing?: boolean
   onView?: () => void
   onEdit?: () => void
   onDelete?: (id: string) => void
@@ -25,6 +27,7 @@ export function WineCard({
   wine,
   winery,
   recentStockMovement,
+  showMissing = false,
   onView,
   onEdit,
   onDelete,
@@ -36,6 +39,8 @@ export function WineCard({
 
   const BADGE_GAP = 3;
   const isReadyToDrink = getDrinkWindowStatus(wine) === 'ready'
+
+  const missing = showMissing ? getMissingFields(wine) : []
 
   const photoBlock = signedPhotoUrl ? (
     <Image src={signedPhotoUrl} height={200} alt={wine.name} fit='contain' loading="lazy" />
@@ -168,6 +173,14 @@ export function WineCard({
             </Badge>
           )}
         </div>
+
+        {missing.length > 0 && (
+          <Text size="sm" c="orange.9">
+            {t('wines:missing.label', {
+              fields: missing.map((field) => t(`wines:missing.${field}`)).join(', '),
+            })}
+          </Text>
+        )}
       </Stack>
 
       <Card.Section withBorder inheritPadding py="xs" mt="auto">

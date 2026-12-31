@@ -525,5 +525,17 @@
     "empty": "Noch keine Weine mit Region und Jahrgang im Bestand.",
     "noCountry": "Land unbekannt",
     "mixed": "Unterschiedlich"
+  },
+  "missing": {
+    "label": "Fehlt: {{fields}}",
+    "winery": "Weingut",
+    "wineType": "Typ",
+    "region": "Region",
+    "grapes": "Trauben",
+    "vintage": "Jahrgang",
+    "drinkingWindow": "Trinkfenster",
+    "price": "Preis",
+    "bottleSize": "Flaschengrösse",
+    "foodPairings": "Speiseempfehlungen"
   }
 }

@@ -772,7 +772,8 @@ Semantics (see `src/routes/wines/index.tsx`):
 - Arrays (grapes, bottle sizes): `some()` for OR logic within filter
 - Ranges: check both min and max boundaries
 - Drinking window (derived calendar years): calculate `isReady`, `isFuture`, `isPast` based on current year
-- Data completeness: 'complete' wines have winery, grapes, vintage, drinking window, and price; 'incomplete' wines are missing at least one (useful for identifying wines needing AI enrichment). Note `wineNeedsEnrichment()` uses a *wider* set — it also counts missing food pairings and wine type.
+- Data completeness: `getMissingFields()` is the single list (winery, type, region, grapes, vintage, drinking window, price, bottle size, food pairings); add new fields there. Sparkling wine and port may have no vintage. The cards name what is missing while filtering by 'incomplete'. `wineNeedsEnrichment()` uses the same list without region and bottle size.
+- Vintage and price ranges leave out wines without that value.
 - Wine state: defaults to `available`; `drunken` means `quantity === 0`. This default is why the filter count treats `wineState !== 'available'` as active.
 
 **URL Search Params Pattern**:
