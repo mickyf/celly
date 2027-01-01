@@ -25,6 +25,7 @@ import { AuthGate } from '../components/AuthGate'
 import { AppErrorBoundary } from '../components/ErrorBoundary'
 import { OfflineBanner } from '../components/OfflineBanner'
 import { ResponsiveButton } from '../components/ResponsiveButton'
+import { WishListNavLink } from '../components/WishListNavLink'
 import { clearUserData } from '../lib/clearUserData'
 import { isPublicPath } from '../lib/publicRoutes'
 import { setSentryUser } from '../lib/sentryUser'
@@ -165,6 +166,7 @@ function RootLayout() {
                 leftSection={<IconShoppingCart size={24} stroke={1.5} />}
                 onClick={close}
               />
+              <WishListNavLink onClick={close} />
               <NavLink
                 component={Link}
                 to="/settings"

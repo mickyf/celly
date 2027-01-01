@@ -96,20 +96,23 @@ it('asks for the selection, saves the ideas and shows the counted numbers', asyn
   ])
 })
 
-it('moves an idea to the wish list and ticks it off again', async () => {
+it('puts an idea on the wish list and links to it', async () => {
   table.__resolve({ data: [row('i1')], error: null })
   await open()
-  expect(screen.queryByText('Wish list')).not.toBeInTheDocument()
+  expect(screen.queryByText(/Open wish list/)).not.toBeInTheDocument()
   await userEvent.click(await screen.findByRole('button', { name: /Broaden the horizon: Xinomavro/ }))
   await userEvent.click(screen.getByRole('button', { name: 'Interested' }))
-  expect(await screen.findByText('Wish list')).toBeInTheDocument()
+  expect(await screen.findByText('Open wish list (1 wine)')).toBeInTheDocument()
   expect(table.update).toHaveBeenLastCalledWith({ verdict: 'interested', note: '' })
+})
 
-  await userEvent.click(screen.getByRole('checkbox', { name: 'Xinomavro' }))
-  await waitFor(() => expect(screen.queryByText('Wish list')).not.toBeInTheDocument())
-  expect(table.update).toHaveBeenLastCalledWith({ verdict: 'done', note: '' })
-  // Still liked, just not on the list any more.
-  expect(screen.getByRole('button', { name: 'Interested' })).toHaveAttribute('aria-pressed', 'true')
+it('keeps wines from the chat and entered by hand out of the history', async () => {
+  const own = (id: string, mode: string) => row(id, { request_id: id, mode, wine: `From ${mode}`, verdict: 'interested' })
+  table.__resolve({ data: [row('i1'), own('i2', 'chat'), own('i3', 'manual')], error: null })
+  await open()
+  expect(await screen.findByText('Open wish list (2 wines)')).toBeInTheDocument()
+  expect(screen.getByText(/Xinomavro/)).toBeInTheDocument()
+  expect(screen.queryByText(/From (chat|manual)/)).not.toBeInTheDocument()
 })
 
 it('passes earlier verdicts on to the next question', async () => {

@@ -42,7 +42,37 @@
   },
   "wishList": {
     "title": "Merkliste",
-    "description": "Haken Sie ab, was gekauft oder erledigt ist."
+    "subtitle": "Weine, die Sie kaufen möchten",
+    "open_one": "Merkliste öffnen ({{count}} Wein)",
+    "open_other": "Merkliste öffnen ({{count}} Weine)",
+    "add": {
+      "label": "Wein hinzufügen",
+      "placeholder": "Wein hinzufügen, z.B. ein Tipp von Freunden",
+      "button": "Hinzufügen",
+      "listed": "Dieser Wein steht schon auf der Liste."
+    },
+    "empty": "Die Merkliste ist leer. Erfassen Sie oben einen Wein oder merken Sie sich einen aus dem Chat oder den Einkaufsideen.",
+    "columns": {
+      "wine": "Wein",
+      "note": "Bemerkung",
+      "origin": "Herkunft",
+      "added": "Gemerkt"
+    },
+    "notePlaceholder": "z.B. Händler oder Preis",
+    "origin": {
+      "idea": "Einkaufsidee",
+      "chat": "Chat",
+      "manual": "Selbst erfasst"
+    },
+    "markBought": "Gekauft",
+    "bought": "Gekauft",
+    "toCellar": "In den Keller aufnehmen",
+    "putBack": "Zurück auf die Merkliste",
+    "remove": "Von der Merkliste löschen",
+    "removed": "Von der Merkliste gelöscht",
+    "undo": "Rückgängig",
+    "showBought_one": "{{count}} gekauften Wein anzeigen",
+    "showBought_other": "{{count}} gekaufte Weine anzeigen"
   },
   "history": {
     "title": "Frühere Ideen",

@@ -4,7 +4,6 @@ import {
   Anchor,
   Badge,
   Button,
-  Checkbox,
   Container,
   Group,
   Loader,
@@ -14,7 +13,7 @@ import {
   Text,
   Title,
 } from '@mantine/core'
-import { IconBottle, IconCompass, IconListCheck, IconSparkles } from '@tabler/icons-react'
+import { IconBookmark, IconBottle, IconCompass, IconSparkles } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { ChipSelect } from '../components/ChipSelect'
 import { ConfirmDeleteModal } from '../components/ConfirmDeleteModal'
@@ -31,6 +30,7 @@ import {
 } from '../hooks/useBuyingIdeas'
 import {
   BUYING_MODES,
+  isAnswer,
   isAnyWine,
   toWishList,
   type BuyingIdea,
@@ -64,7 +64,8 @@ function BuyingPage() {
   const [unsaved, setUnsaved] = useState<BuyingRequest | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const answers = history.filter((request) => request.mode !== 'chat')
+  const answers = history.filter(isAnswer)
+  const wishCount = toWishList(history).length
   const active = answers.find((request) => request.id === activeId) ?? unsaved
   const priceOptions = getPriceLevelOptions(t)
   const describeWish = (wish: BuyingWish) => [
@@ -183,7 +184,17 @@ function BuyingPage() {
           </Stack>
         )}
 
-        <WishList ideas={toWishList(history)} />
+        {wishCount > 0 && (
+          <Button
+            component={Link}
+            to="/wishlist"
+            variant="light"
+            leftSection={<IconBookmark size={20} />}
+            style={{ alignSelf: 'flex-start' }}
+          >
+            {t('buying:wishList.open', { count: wishCount })}
+          </Button>
+        )}
 
         <HistoryList
           title={t('buying:history.title')}
@@ -262,37 +273,6 @@ function IdeaCard({ idea }: { idea: BuyingIdea }) {
             isLoading={judge.isPending}
           />
         )}
-      </Stack>
-    </Paper>
-  )
-}
-
-function WishList({ ideas }: { ideas: (BuyingIdea & { id: string })[] }) {
-  const { t } = useTranslation('buying')
-  const judge = useJudgeBuyingIdea()
-  if (ideas.length === 0) return null
-  return (
-    <Paper shadow="sm" p="lg" radius="md" withBorder>
-      <Stack gap="md">
-        <Group gap="xs">
-          <IconListCheck size={20} />
-          <Title order={3} size="h4">
-            {t('wishList.title')}
-          </Title>
-        </Group>
-        <Text size="sm" c="dimmed">
-          {t('wishList.description')}
-        </Text>
-        {ideas.map(({ id, wine, explanation, note }) => (
-          <Checkbox
-            key={id}
-            checked={false}
-            disabled={judge.isPending}
-            onChange={() => judge.mutate({ id, verdict: 'done', note })}
-            label={wine}
-            description={note || explanation}
-          />
-        ))}
       </Stack>
     </Paper>
   )

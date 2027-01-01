@@ -33,8 +33,9 @@ import { toNewVintage } from '../../lib/drinkWindow'
 
 export const Route = createFileRoute('/wines/add')({
   component: AddWine,
-  validateSearch: (search: Record<string, unknown>): { copyFrom?: string } => ({
+  validateSearch: (search: Record<string, unknown>): { copyFrom?: string; name?: string } => ({
     copyFrom: typeof search.copyFrom === 'string' ? search.copyFrom : undefined,
+    name: typeof search.name === 'string' ? search.name : undefined,
   }),
 })
 
@@ -60,8 +61,8 @@ function AddWine() {
   const { t } = useTranslation(['wines', 'common'])
   const navigate = useNavigate()
   const goBack = useGoBack()
-  // Set by "add another vintage" on the wine page.
-  const { copyFrom } = Route.useSearch()
+  // `copyFrom` is set by "add another vintage" on the wine page, `name` by the wish list.
+  const { copyFrom, name } = Route.useSearch()
   const { data: sourceWine, isLoading: sourceLoading } = useWine(copyFrom ?? '')
   const addWine = useAddWine()
   const uploadPhoto = useUploadWinePhoto()
@@ -72,7 +73,7 @@ function AddWine() {
   const [prefill, setPrefill] = useState<Partial<WineFormValues>>({})
   const [prefillPhoto, setPrefillPhoto] = useState<File | null>(null)
   const [photoFromWeb, setPhotoFromWeb] = useState(false)
-  const [nameQuery, setNameQuery] = useState('')
+  const [nameQuery, setNameQuery] = useState(name ?? '')
   const [cameraOpened, setCameraOpened] = useState(false)
 
   const breadcrumbs = [
@@ -115,7 +116,7 @@ function AddWine() {
   }
 
   const handleManual = () => {
-    setPrefill({})
+    setPrefill({ name: nameQuery.trim() || undefined })
     setPrefillPhoto(null)
     setStep('form')
   }

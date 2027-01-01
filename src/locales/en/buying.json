@@ -42,7 +42,37 @@
   },
   "wishList": {
     "title": "Wish list",
-    "description": "Tick off what is bought or done."
+    "subtitle": "Wines you would like to buy",
+    "open_one": "Open wish list ({{count}} wine)",
+    "open_other": "Open wish list ({{count}} wines)",
+    "add": {
+      "label": "Add a wine",
+      "placeholder": "Add a wine, e.g. a friend's tip",
+      "button": "Add",
+      "listed": "This wine is already on the list."
+    },
+    "empty": "The wish list is empty. Enter a wine above or remember one from the chat or the buying ideas.",
+    "columns": {
+      "wine": "Wine",
+      "note": "Remark",
+      "origin": "Origin",
+      "added": "Added"
+    },
+    "notePlaceholder": "e.g. shop or price",
+    "origin": {
+      "idea": "Buying idea",
+      "chat": "Chat",
+      "manual": "Entered by hand"
+    },
+    "markBought": "Bought",
+    "bought": "Bought",
+    "toCellar": "Add to cellar",
+    "putBack": "Back on the wish list",
+    "remove": "Delete from wish list",
+    "removed": "Deleted from wish list",
+    "undo": "Undo",
+    "showBought_one": "Show {{count}} bought wine",
+    "showBought_other": "Show {{count}} bought wines"
   },
   "history": {
     "title": "Earlier ideas",

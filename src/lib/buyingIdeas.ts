@@ -34,11 +34,15 @@ export interface BuyingWish {
 export const isAnyWine = ({ wineTypes, priceLevels }: BuyingWish) =>
   wineTypes.length === 0 && priceLevels.length === 0
 
-/** One question to Claude with its ideas; in `chat` mode a single wine the user put on the wish list there. */
+/** `chat` and `manual` are single wines the user put on the wish list in the chat or by hand. */
+const REQUEST_MODES = [...BUYING_MODES, 'chat', 'manual'] as const
+export type RequestMode = (typeof REQUEST_MODES)[number]
+
+/** One question to Claude with its ideas, or a single wine, see `RequestMode`. */
 export interface BuyingRequest {
   /** Null while it isn't saved. */
   id: string | null
-  mode: BuyingMode | 'chat'
+  mode: RequestMode
   wish: BuyingWish
   createdAt: number
   ideas: BuyingIdea[]
@@ -54,7 +58,7 @@ export function requestsFromRows(rows: Row[]): BuyingRequest[] {
     if (!request) {
       request = {
         id: row.request_id,
-        mode: row.mode === 'discover' || row.mode === 'chat' ? row.mode : 'refill',
+        mode: REQUEST_MODES.find((mode) => mode === row.mode) ?? 'refill',
         wish: {
           wineTypes: row.wine_types.filter(isWineType),
           priceLevels: row.price_levels.filter(isPriceLevel),
@@ -77,10 +81,29 @@ export function requestsFromRows(rows: Row[]): BuyingRequest[] {
   return [...requests.values()]
 }
 
-export function toWishList(requests: BuyingRequest[]): (BuyingIdea & { id: string })[] {
+/** Whether it came from a question on the buying page and belongs to the history there. */
+export const isAnswer = <T extends { mode: RequestMode }>(entry: T): entry is T & { mode: BuyingMode } =>
+  entry.mode === 'refill' || entry.mode === 'discover'
+
+export type WishListItem = BuyingIdea & {
+  id: string
+  verdict: 'interested' | 'done'
+  requestId: string
+  mode: RequestMode
+  createdAt: number
+}
+
+/** The wines to buy, or those ticked off; newest first. */
+export function toWishList(requests: BuyingRequest[], verdict: WishListItem['verdict'] = 'interested'): WishListItem[] {
   return requests
-    .flatMap((request) => request.ideas)
-    .filter((idea): idea is BuyingIdea & { id: string } => idea.id !== null && idea.verdict === 'interested')
+    .flatMap(({ id: requestId, mode, createdAt, ideas }) =>
+      ideas.flatMap((idea) =>
+        idea.id !== null && requestId !== null && idea.verdict === verdict
+          ? [{ ...idea, id: idea.id, verdict, requestId, mode, createdAt }]
+          : [],
+      ),
+    )
+    .sort((a, b) => b.createdAt - a.createdAt)
 }
 
 /** What Claude should know about earlier ideas, newest first. */

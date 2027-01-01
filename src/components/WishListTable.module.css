@@ -1,0 +1,51 @@
+.container {
+  container-type: inline-size;
+}
+
+/* Wide enough for a shop and a price. */
+.note {
+  width: 35%;
+}
+
+.actions {
+  white-space: nowrap;
+  width: 1%;
+}
+
+.date {
+  white-space: nowrap;
+}
+
+/* Without room for columns, for example on phones or beside the chat, each row becomes a card. */
+@container (max-width: 640px) {
+  .head {
+    display: none;
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--mantine-spacing-xs);
+    padding: var(--mantine-spacing-sm) 0;
+  }
+
+  .row > td {
+    width: auto;
+    padding: 0;
+  }
+
+  .note {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .origin,
+  .date {
+    grid-row: 3;
+  }
+
+  .actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

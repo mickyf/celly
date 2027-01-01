@@ -200,7 +200,8 @@ File-based routes in `src/routes/`:
 - `cellars/index.tsx` - Cellar list, shelf/slot management, and the `CellarVisualizer` grid
 - `pairing.tsx` - AI food pairing interface with cached results and a history list
 - `vintages.tsx` - The cellar as a vintage chart by region and year
-- `buying.tsx` - Ideas what to buy, with wish list and history
+- `buying.tsx` - Ideas what to buy, with history
+- `wishlist.tsx` - Wines the user wants to buy, from buying ideas, the chat or entered by hand
 - `settings.tsx` - Per-user Claude API key, password change, and app version
 
 `AuthGate` in `__root.tsx` protects every route except the public ones in `src/lib/publicRoutes.ts` (`/login`, `/forgot-password`, `/reset-password`). **Pages don't check the session themselves.** An unintentional `SIGNED_OUT` (e.g. a failed token refresh) additionally shows a "session expired" toast. Every sign-out drops the loaded data (`clearUserData()`: query cache and the service worker's API cache).
@@ -495,6 +496,7 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20270102100000_wish_list_by_hand.sql` — `manual` as a mode of `buying_ideas`
 - `20270101120000_wish_list_from_chat.sql` — `chat` as a mode of `buying_ideas`
 - `20270101100000_add_wine_chat.sql` — conversations with Celly
 - `20261231234500_pairing_bottles.sql` — number of bottles wanted for a pairing
@@ -664,6 +666,14 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 - Prompt and validation are in `claude-proxy/buyingIdeas.ts`. No prices or shops: those need the web search.
 - `ChipSelect`, `ThumbRating` and `HistoryList` are shared with the pairing page.
 
+### Wish List
+
+`/wishlist` shows all `buying_ideas` with the verdict `interested`, and on request those that are `done` (bought). The menu shows their number (`WishListNavLink`).
+
+- **Origin:** `mode` is `refill`/`discover` for answers on the buying page, `chat` or `manual` for single wines. `isAnswer()` tells them apart; only answers belong to the history on the buying page.
+- **Changes** go through `useWishListActions()`, in the chat too. Taking an answer's idea off the list only clears its verdict, a single wine is deleted; both can be undone in the toast.
+- **Bought** offers to add the wine to the cellar: `/wines/add?name=…` for a new one, the wine's page if it is already known.
+
 ### Chat with Celly
 
 The button in the header opens `ChatPanel` on every page. From 1200px on it is the `aside` of the `AppShell` and pushes the page aside; below that it fills the screen. `Chat.tsx` loads it on first use and keeps it mounted, so the conversation survives closing it.
@@ -674,7 +684,7 @@ The page can therefore be much narrower than the window: give a `SimpleGrid` in 
 - **What it knows:** `describeCellar()` (`cellar.ts`) turns stock, finished wines, notes, rated pairings, taste profile and judged buying ideas into text on the server. The same data must give the same text, and it stands before the history, so that follow-up questions read it from the prompt cache.
 - **Saving:** the function saves a turn (`chat_turns`) once it is answered, even if the app is gone by then. Failed questions aren't saved. The app chooses the ids; asking again with the same turn id returns a finished answer without paying twice.
 - **Wine links:** Claude writes wines of the cellar as `[name](wine:<first 8 characters of the id>)`, and `findLinkedWine()` resolves them. All other links and all pictures in an answer are dropped, because a web page could use them to send data away. Sources come from Claude's citations only.
-- **Wish list:** wines worth buying come as `[name](wish:new "full name")`. `ChatWishes` offers them as buttons and saves them in `buying_ideas` with mode `chat`, which stay out of the history on the buying page.
+- **Wish list:** wines worth buying come as `[name](wish:new "full name")`. `ChatWishes` offers them as buttons and puts them on the wish list with mode `chat`, see **Wish List**.
 - **Earlier sources:** only the text of earlier answers is sent again. `withSources()` adds their pages to the next question, always the same way because of the prompt cache.
 - Celly never changes data itself; only the user's click does.
 

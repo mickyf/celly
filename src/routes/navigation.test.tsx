@@ -88,6 +88,14 @@ vi.mock('../hooks/useWineLocations', () => ({
   useUnplaceWine: mutation,
 }))
 vi.mock('../hooks/useCellars', () => ({ useCellars: () => list([]), useAddCellar: mutation }))
+// Loaded with the menu, before `mutation` exists.
+vi.mock('../hooks/useBuyingIdeas', () => ({
+  useBuyingRequests: () => list([]),
+  useAddBuyingRequest: () => mutation(),
+  useDeleteBuyingRequest: () => mutation(),
+  useJudgeBuyingIdea: () => mutation(),
+  useAskBuyingIdeas: () => mutation(),
+}))
 vi.mock('../hooks/useWinePhotoUrl', () => ({ useWinePhotoUrl: () => list(undefined) }))
 vi.mock('../components/WineForm', () => ({
   WineForm: ({ onSubmit, onCancel }: { onSubmit: (v: object) => void; onCancel: () => void }) => (
@@ -135,7 +143,7 @@ beforeEach(async () => {
 })
 
 describe('login', () => {
-  it.each(['/', '/wines', '/wines/w1', '/wines/add', '/wineries', '/cellars', '/pairing', '/settings'])(
+  it.each(['/', '/wines', '/wines/w1', '/wines/add', '/wineries', '/cellars', '/pairing', '/wishlist', '/settings'])(
     'is required for %s',
     async (page) => {
       auth.user = null
@@ -175,6 +183,11 @@ it('forgets the loaded data on sign-out', async () => {
   } finally {
     vi.unstubAllGlobals()
   }
+})
+
+it('starts adding a wine from the wish list with its name', async () => {
+  await open('/wines/add?name=Ruch%20Klettgau')
+  expect(await screen.findByDisplayValue('Ruch Klettgau')).toBeInTheDocument()
 })
 
 describe('leaving a finished page', () => {

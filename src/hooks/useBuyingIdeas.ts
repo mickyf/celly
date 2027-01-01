@@ -95,13 +95,13 @@ export const useAddBuyingRequest = () => {
   const { t } = useTranslation('common')
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: async ({ mode, wish, ideas }: BuyingRequest) => {
+    mutationFn: async ({ mode, wish, ideas, createdAt }: BuyingRequest) => {
       const userId = await requireUserId()
       const requestId = crypto.randomUUID()
       const { data, error } = await supabase
         .from('buying_ideas')
         .insert(
-          ideas.map(({ wine, explanation, known, verdict }, position) => ({
+          ideas.map(({ wine, explanation, known, verdict, note }, position) => ({
             user_id: userId,
             request_id: requestId,
             position,
@@ -112,6 +112,8 @@ export const useAddBuyingRequest = () => {
             explanation,
             known: known as Json,
             verdict,
+            note,
+            created_at: new Date(createdAt).toISOString(),
           })),
         )
         .select()

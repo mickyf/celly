@@ -17,6 +17,7 @@ import { Route as PairingRouteImport } from './routes/pairing'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as VintagesRouteImport } from './routes/vintages'
+import { Route as WishlistRouteImport } from './routes/wishlist'
 import { Route as CellarsIndexRouteImport } from './routes/cellars/index'
 import { Route as WineriesIndexRouteImport } from './routes/wineries/index'
 import { Route as WineriesAddRouteImport } from './routes/wineries/add'
@@ -68,6 +69,11 @@ const SettingsRoute = SettingsRouteImport.update({
 const VintagesRoute = VintagesRouteImport.update({
   id: '/vintages',
   path: '/vintages',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WishlistRoute = WishlistRouteImport.update({
+  id: '/wishlist',
+  path: '/wishlist',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CellarsIndexRoute = CellarsIndexRouteImport.update({
@@ -140,6 +146,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/vintages': typeof VintagesRoute
+  '/wishlist': typeof WishlistRoute
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
@@ -162,6 +169,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/vintages': typeof VintagesRoute
+  '/wishlist': typeof WishlistRoute
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
@@ -185,6 +193,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/settings': typeof SettingsRoute
   '/vintages': typeof VintagesRoute
+  '/wishlist': typeof WishlistRoute
   '/wineries/add': typeof WineriesAddRoute
   '/wines/add': typeof WinesAddRoute
   '/wines/import': typeof WinesImportRoute
@@ -209,6 +218,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/vintages'
+    | '/wishlist'
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
@@ -231,6 +241,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/vintages'
+    | '/wishlist'
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
@@ -253,6 +264,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/settings'
     | '/vintages'
+    | '/wishlist'
     | '/wineries/add'
     | '/wines/add'
     | '/wines/import'
@@ -276,6 +288,7 @@ export interface RootRouteChildren {
   ResetPasswordRoute: typeof ResetPasswordRoute
   SettingsRoute: typeof SettingsRoute
   VintagesRoute: typeof VintagesRoute
+  WishlistRoute: typeof WishlistRoute
   WineriesAddRoute: typeof WineriesAddRoute
   WinesAddRoute: typeof WinesAddRoute
   WinesImportRoute: typeof WinesImportRoute
@@ -346,6 +359,13 @@ declare module '@tanstack/react-router' {
       path: '/vintages'
       fullPath: '/vintages'
       preLoaderRoute: typeof VintagesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wishlist': {
+      id: '/wishlist'
+      path: '/wishlist'
+      fullPath: '/wishlist'
+      preLoaderRoute: typeof WishlistRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cellars/': {
@@ -444,6 +464,7 @@ const rootRouteChildren: RootRouteChildren = {
   ResetPasswordRoute: ResetPasswordRoute,
   SettingsRoute: SettingsRoute,
   VintagesRoute: VintagesRoute,
+  WishlistRoute: WishlistRoute,
   WineriesAddRoute: WineriesAddRoute,
   WinesAddRoute: WinesAddRoute,
   WinesImportRoute: WinesImportRoute,
