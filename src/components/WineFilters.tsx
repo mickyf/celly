@@ -157,7 +157,7 @@ export function WineFilters({ wines, filters, onFiltersChange, activeFilterCount
   return (
     <Paper shadow="sm" p="md" radius="md" withBorder>
       <Stack gap="sm">
-        <Group gap="sm" wrap="nowrap">
+        <Group gap="sm">
           <TextInput
             placeholder={t('wines:filters.searchPlaceholder')}
             aria-label={t('wines:filters.activeChips.search')}
@@ -173,7 +173,7 @@ export function WineFilters({ wines, filters, onFiltersChange, activeFilterCount
             }
             value={filters.search}
             onChange={(event) => change({ search: event.currentTarget.value })}
-            style={{ flex: 1 }}
+            style={{ flex: '1 1 200px' }}
           />
           {isWide ? (
             <>
@@ -224,7 +224,7 @@ export function WineFilters({ wines, filters, onFiltersChange, activeFilterCount
         </Chip.Group>
 
         <Collapse expanded={opened}>
-          <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg" verticalSpacing="md" pt="xs">
+          <SimpleGrid type="container" cols={{ base: 1, '400px': 2, '600px': 3 }} spacing="lg" verticalSpacing="md" pt="xs">
             {!isWide && drinkingWindow}
             <Select
               label={t('wines:filters.winery')}

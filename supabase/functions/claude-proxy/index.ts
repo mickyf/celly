@@ -1,9 +1,10 @@
 // supabase/functions/claude-proxy/index.ts
 import 'jsr:@supabase/functions-js@2.121.0/edge-runtime.d.ts'
-import { createClient } from "npm:@supabase/supabase-js@2.121.0"
-import Anthropic from "npm:@anthropic-ai/sdk@1.25.0"
+import type Anthropic from "npm:@anthropic-ai/sdk@1.25.0"
+import { buildCorsHeaders, identifyCaller } from "../_shared/caller.ts"
+import { PAIRING_MODEL } from "../_shared/claude.ts"
 import { confirmedVintage, parseAging, toDrinkingWindow } from "./aging.ts"
-import { askClaude, askClaudeWithWeb, PAIRING_MODEL } from "./askClaude.ts"
+import { askClaude, askClaudeWithWeb } from "./askClaude.ts"
 import {
   buildFoodPairingPrompt,
   mapRecommendations,
@@ -17,21 +18,6 @@ import { buildVintagesPrompt, maxVintageSearches, parseVintages, type RateVintag
 import { buildTasteProfilePrompt, parseTasteProfile, type TasteProfileRequest } from "./tasteProfile.ts"
 import { buildOfferPrompt, buildPictureQuestion, resolveOffer, type FindOfferRequest } from "./wineOffer.ts"
 import { validateWineryEnrichment } from "./wineryEnrichment.ts"
-
-const ALLOWED_ORIGINS = [
-  "https://celly.pages.dev",
-  "http://localhost:5173",
-]
-
-function buildCorsHeaders(req: Request): Record<string, string> {
-  const origin = req.headers.get("Origin") ?? ""
-  const allowOrigin = ALLOWED_ORIGINS.includes(origin) ? origin : ALLOWED_ORIGINS[0]
-  return {
-    "Access-Control-Allow-Origin": allowOrigin,
-    "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-    "Vary": "Origin",
-  }
-}
 
 const MAX_FACT_SEARCHES = 3
 const MAX_OFFER_SEARCHES = 6
@@ -146,58 +132,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get('Authorization')
-    if (!authHeader) {
-      return new Response(JSON.stringify({ msg: 'No JWT provided' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
-
-    // Forward the caller's JWT so queries run as the user. Without this the client
-    // acts as `anon`, and the user_settings RLS policy (auth.uid() = user_id) hides
-    // the row.
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL')!,
-      Deno.env.get('SUPABASE_ANON_KEY')!,
-      { global: { headers: { Authorization: authHeader } } },
-    )
-
-    const token = authHeader.replace('Bearer ', '')
-    const { data: claimsData, error: claimsError } = await supabase.auth.getClaims(token)
-    const userId = claimsData?.claims?.sub
-    if (!userId || claimsError) {
-      return new Response(JSON.stringify({ msg: 'Invalid JWT' }), { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-    }
-
-    // Everyone uses their own key; there is deliberately no shared one.
-    const { data: userSettings, error: settingsError } = await supabase
-      .from('user_settings')
-      .select('value')
-      .eq('user_id', userId)
-      .eq('key', 'claude_api_key')
-      .maybeSingle()
-
-    if (settingsError) {
-      console.error('claude-proxy: failed to read per-user Claude key', settingsError)
-    }
-
-    const claudeApiKey = typeof userSettings?.value === "string" ? userSettings.value.trim() : ""
-
-    if (!claudeApiKey) {
-      return new Response(
-        JSON.stringify({ error: "Claude API key not configured. Please set your own key in Settings." }),
-        {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        }
-      )
-    }
+    const caller = await identifyCaller(req, corsHeaders)
+    if (caller instanceof Response) return caller
+    const { anthropic } = caller
 
     // Parse request body
     const requestBody: ClaudeProxyRequest = await req.json()
-
-    // Initialize Anthropic client
-    const anthropic = new Anthropic({
-      apiKey: claudeApiKey,
-    })
 
     // Handle different request types
     if (requestBody.type === "food-pairing") {

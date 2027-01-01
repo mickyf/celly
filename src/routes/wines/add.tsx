@@ -211,7 +211,7 @@ function AddWine() {
           }}
         />
 
-        <SimpleGrid cols={{ base: 1, md: 3 }} spacing="lg">
+        <SimpleGrid type="container" cols={{ base: 1, '670px': 3 }} spacing="lg">
           <Paper shadow="sm" p="lg" radius="md" withBorder>
             <Stack gap="md" h="100%">
               <Group gap="xs">

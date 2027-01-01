@@ -113,6 +113,70 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_conversations: {
+        Row: {
+          created_at: string
+          id: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      chat_turns: {
+        Row: {
+          answer: string
+          conversation_id: string
+          created_at: string
+          id: string
+          question: string
+          sources: NonNullable<Json>
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer: string
+          conversation_id: string
+          created_at?: string
+          id?: string
+          question: string
+          sources?: NonNullable<Json>
+          user_id: string
+        }
+        Update: {
+          answer?: string
+          conversation_id?: string
+          created_at?: string
+          id?: string
+          question?: string
+          sources?: NonNullable<Json>
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_turns_conversation_id_user_id_fkey"
+            columns: ["conversation_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "chat_conversations"
+            referencedColumns: ["id", "user_id"]
+          },
+        ]
+      }
       pairings: {
         Row: {
           bottles: number

@@ -36,7 +36,8 @@
     "i18next-browser-languagedetector": "^8.3.2",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-i18next": "^18.0.5"
+    "react-i18next": "^18.0.5",
+    "react-markdown": "^10.1.0"
   },
   "devDependencies": {
     "@sentry/vite-plugin": "^11.29.0",

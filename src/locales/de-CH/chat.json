@@ -1,0 +1,46 @@
+{
+  "title": "Celly",
+  "subtitle": "Kennt Ihren Keller und Ihren Geschmack",
+  "open": "Celly fragen",
+  "close": "Chat schliessen",
+  "newChat": "Neuer Chat",
+  "welcome": "Fragen Sie alles rund um Wein. Celly kennt Ihren Bestand, Ihre Bewertungen und Ihr Geschmacksprofil und sucht bei Bedarf im Web.",
+  "suggestions": {
+    "label": "Zum Beispiel",
+    "items": [
+      "Was sollten wir bald trinken?",
+      "Was fehlt in unserem Keller?",
+      "Passt das Weingut Gantenbein zu uns?"
+    ]
+  },
+  "input": {
+    "label": "Ihre Frage",
+    "placeholder": "Frage zu Wein oder Keller",
+    "send": "Senden"
+  },
+  "thinking": "Celly überlegt …",
+  "searching": "Sucht im Web: {{query}}",
+  "searched": "Im Web gesucht: {{query}}",
+  "sources": "Quellen",
+  "wishes": {
+    "add": "Auf die Merkliste",
+    "listed": "Auf der Merkliste",
+    "origin": "Aus dem Chat: {{question}}"
+  },
+  "errors": {
+    "key": "Ihr Claude-API-Schlüssel fehlt oder ist ungültig. Sie können ihn in den Einstellungen hinterlegen.",
+    "refused": "Diese Frage kann Celly nicht beantworten.",
+    "unsaved": "Die Antwort konnte nicht gespeichert werden und fehlt deshalb im Verlauf.",
+    "unavailable": "Die Antwort ist nicht angekommen."
+  },
+  "openSettings": "Zu den Einstellungen",
+  "retry": "Nochmals versuchen",
+  "history": {
+    "title": "Frühere Gespräche",
+    "open": "Verlauf",
+    "back": "Zurück zum Chat",
+    "empty": "Noch keine Gespräche",
+    "delete": "Gespräch löschen",
+    "confirmDelete": "Dieses Gespräch löschen?"
+  }
+}

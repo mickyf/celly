@@ -64,7 +64,8 @@ function BuyingPage() {
   const [unsaved, setUnsaved] = useState<BuyingRequest | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
 
-  const active = history.find((request) => request.id === activeId) ?? unsaved
+  const answers = history.filter((request) => request.mode !== 'chat')
+  const active = answers.find((request) => request.id === activeId) ?? unsaved
   const priceOptions = getPriceLevelOptions(t)
   const describeWish = (wish: BuyingWish) => [
     ...wish.wineTypes.map((type) => getWineTypeLabel(t, type)),
@@ -123,7 +124,7 @@ function BuyingPage() {
               value={priceLevels}
               onChange={setPriceLevels}
             />
-            <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" mt="xs">
+            <SimpleGrid type="container" cols={{ base: 1, '450px': 2 }} spacing="md" mt="xs">
               {BUYING_MODES.map((mode) => {
                 const Icon = MODE_ICONS[mode]
                 return (
@@ -187,7 +188,7 @@ function BuyingPage() {
         <HistoryList
           title={t('buying:history.title')}
           deleteLabel={t('buying:history.delete')}
-          entries={history.slice(0, SHOWN_REQUESTS).map((request) => ({
+          entries={answers.slice(0, SHOWN_REQUESTS).map((request) => ({
             id: request.id!,
             title: `${t(`buying:modes.${request.mode}.title`)}: ${request.ideas.map((idea) => idea.wine).join(', ')}`,
             details: describeWish(request.wish),

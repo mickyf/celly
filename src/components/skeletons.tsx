@@ -27,7 +27,7 @@ export function WineCardSkeleton() {
 
 export function WineGridSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
+    <SimpleGrid type="container" cols={{ base: 1, '450px': 2, '670px': 3 }} spacing="lg">
       {Array.from({ length: count }).map((_, i) => (
         <WineCardSkeleton key={i} />
       ))}
@@ -51,7 +51,7 @@ export function StatCardSkeleton() {
 
 export function DashboardStatsSkeleton() {
   return (
-    <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
+    <SimpleGrid type="container" cols={{ base: 1, '450px': 2, '880px': 3 }} spacing="lg">
       <StatCardSkeleton />
       <StatCardSkeleton />
       <StatCardSkeleton />

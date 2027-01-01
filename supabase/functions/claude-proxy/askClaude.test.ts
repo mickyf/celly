@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { askClaude, askClaudeWithWeb, CLAUDE_MODEL, PAIRING_MODEL } from './askClaude.ts'
+import { CLAUDE_MODEL, PAIRING_MODEL } from '../_shared/claude.ts'
+import { askClaude, askClaudeWithWeb } from './askClaude.ts'
 
 type Client = Parameters<typeof askClaude>[0]
 

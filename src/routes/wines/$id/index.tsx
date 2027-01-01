@@ -171,7 +171,7 @@ function WinePage({ wine }: { wine: Wine }) {
           </Group>
         }
       >
-        <SimpleGrid cols={{ base: 1, md: photoUrl ? 2 : 1 }} spacing="xl">
+        <SimpleGrid type="container" cols={{ base: 1, '670px': photoUrl ? 2 : 1 }} spacing="xl">
           {photoUrl && (
             <Paper shadow="sm" p="lg" radius="md" withBorder>
               <Image src={photoUrl} alt={wine.name} radius="md" loading="lazy" fit="contain" mah={500} />

@@ -9,6 +9,7 @@ import {
   IconChefHat,
   IconShoppingCart,
   IconHome,
+  IconMessageCircle,
   IconLogin,
   IconLogout,
   IconSettings,
@@ -18,10 +19,12 @@ import { supabase } from '../lib/supabase'
 import { useEffect, useRef, useState } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { useTranslation } from 'react-i18next'
+import { Chat } from '../components/Chat'
 import { LanguageSelector } from '../components/LanguageSelector'
 import { AuthGate } from '../components/AuthGate'
 import { AppErrorBoundary } from '../components/ErrorBoundary'
 import { OfflineBanner } from '../components/OfflineBanner'
+import { ResponsiveButton } from '../components/ResponsiveButton'
 import { clearUserData } from '../lib/clearUserData'
 import { isPublicPath } from '../lib/publicRoutes'
 import { setSentryUser } from '../lib/sentryUser'
@@ -32,8 +35,9 @@ export const Route = createRootRoute({
 
 function RootLayout() {
   const [opened, { toggle, close }] = useDisclosure()
+  const [chatOpened, { toggle: toggleChat, close: closeChat }] = useDisclosure()
   const [user, setUser] = useState<User | null>()
-  const { t } = useTranslation(['common', 'auth'])
+  const { t } = useTranslation(['common', 'auth', 'chat'])
   const queryClient = useQueryClient()
   const intentionalSignOut = useRef(false)
 
@@ -51,7 +55,10 @@ function RootLayout() {
       setUser(currentUser)
       setSentryUser(currentUser)
 
-      if (event === 'SIGNED_OUT') clearUserData(queryClient)
+      if (event === 'SIGNED_OUT') {
+        clearUserData(queryClient)
+        closeChat()
+      }
 
       // Surface unintentional sign-outs (e.g. token refresh failure).
       if (event === 'SIGNED_OUT' && !intentionalSignOut.current) {
@@ -67,7 +74,7 @@ function RootLayout() {
     })
 
     return () => subscription.unsubscribe()
-  }, [t, queryClient])
+  }, [t, queryClient, closeChat])
 
   const handleSignOut = async () => {
     intentionalSignOut.current = true
@@ -84,6 +91,8 @@ function RootLayout() {
           breakpoint: 'sm',
           collapsed: { mobile: !opened },
         }}
+        // Below this width the chat fills the screen instead, see ChatPanel.
+        aside={{ width: 400, breakpoint: 'lg', collapsed: { desktop: !chatOpened, mobile: true } }}
         padding={{ base: 'xs', sm: 'md' }}
       >
         <AppShell.Header>
@@ -97,7 +106,17 @@ function RootLayout() {
                 </Group>
               </Anchor>
             </Group>
-            <LanguageSelector />
+            <Group gap="xs" wrap="nowrap">
+              {user && (
+                <ResponsiveButton
+                  variant="light"
+                  label={t('chat:open')}
+                  icon={<IconMessageCircle size={20} />}
+                  onClick={toggleChat}
+                />
+              )}
+              <LanguageSelector />
+            </Group>
           </Group>
         </AppShell.Header>
 
@@ -173,6 +192,8 @@ function RootLayout() {
             />
           )}
         </AppShell.Navbar>
+
+        {user && <Chat key={user.id} opened={chatOpened} onClose={closeChat} />}
 
         <AppShell.Main style={{ overflowX: 'hidden' }}>
           <OfflineBanner />

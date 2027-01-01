@@ -1,0 +1,46 @@
+{
+  "title": "Celly",
+  "subtitle": "Knows your cellar and your taste",
+  "open": "Ask Celly",
+  "close": "Close chat",
+  "newChat": "New chat",
+  "welcome": "Ask anything about wine. Celly knows your stock, your ratings and your taste profile, and searches the web when needed.",
+  "suggestions": {
+    "label": "For example",
+    "items": [
+      "What should we drink soon?",
+      "What is missing in our cellar?",
+      "Would the Gantenbein winery suit us?"
+    ]
+  },
+  "input": {
+    "label": "Your question",
+    "placeholder": "Ask about wine or your cellar",
+    "send": "Send"
+  },
+  "thinking": "Celly is thinking …",
+  "searching": "Searching the web: {{query}}",
+  "searched": "Searched the web: {{query}}",
+  "sources": "Sources",
+  "wishes": {
+    "add": "Add to wish list",
+    "listed": "On the wish list",
+    "origin": "From the chat: {{question}}"
+  },
+  "errors": {
+    "key": "Your Claude API key is missing or invalid. You can enter it in the settings.",
+    "refused": "Celly can't answer this question.",
+    "unsaved": "The answer couldn't be saved, so it is missing from the history.",
+    "unavailable": "The answer didn't arrive."
+  },
+  "openSettings": "Open settings",
+  "retry": "Try again",
+  "history": {
+    "title": "Earlier conversations",
+    "open": "History",
+    "back": "Back to the chat",
+    "empty": "No conversations yet",
+    "delete": "Delete conversation",
+    "confirmDelete": "Delete this conversation?"
+  }
+}

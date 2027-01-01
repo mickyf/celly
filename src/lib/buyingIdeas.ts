@@ -34,11 +34,11 @@ export interface BuyingWish {
 export const isAnyWine = ({ wineTypes, priceLevels }: BuyingWish) =>
   wineTypes.length === 0 && priceLevels.length === 0
 
-/** One question to Claude with its ideas. */
+/** One question to Claude with its ideas; in `chat` mode a single wine the user put on the wish list there. */
 export interface BuyingRequest {
   /** Null while it isn't saved. */
   id: string | null
-  mode: BuyingMode
+  mode: BuyingMode | 'chat'
   wish: BuyingWish
   createdAt: number
   ideas: BuyingIdea[]
@@ -54,7 +54,7 @@ export function requestsFromRows(rows: Row[]): BuyingRequest[] {
     if (!request) {
       request = {
         id: row.request_id,
-        mode: row.mode === 'discover' ? 'discover' : 'refill',
+        mode: row.mode === 'discover' || row.mode === 'chat' ? row.mode : 'refill',
         wish: {
           wineTypes: row.wine_types.filter(isWineType),
           priceLevels: row.price_levels.filter(isPriceLevel),

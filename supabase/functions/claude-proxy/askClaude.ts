@@ -1,8 +1,5 @@
 import type Anthropic from "npm:@anthropic-ai/sdk@1.25.0"
-
-export const CLAUDE_MODEL = "claude-sonnet-5-6"
-/** Pairing is the feature that has to be good, so it gets the stronger model. */
-export const PAIRING_MODEL = "claude-opus-5-6"
+import { CLAUDE_MODEL, logUsage } from "../_shared/claude.ts"
 
 // Edge Functions are cut off after 150 seconds without a response, and reading the
 // pages and checking the pictures afterwards can take another 36.
@@ -113,19 +110,6 @@ function buildRequest({ model = CLAUDE_MODEL, content, effort, maxTokens }: AskC
     output_config: { effort },
     messages: [{ role: "user", content }] as Anthropic.MessageParam[],
   }
-}
-
-/** One line per answer in the function logs, to see where the money goes. */
-function logUsage(label: string, { model, usage }: Anthropic.Message) {
-  console.log(JSON.stringify({
-    event: "claude-usage",
-    label,
-    model,
-    inputTokens: usage?.input_tokens ?? 0,
-    // Includes thinking.
-    outputTokens: usage?.output_tokens ?? 0,
-    webSearches: usage?.server_tool_use?.web_search_requests ?? 0,
-  }))
 }
 
 function warnUnlessFinished(label: string, message: Anthropic.Message) {

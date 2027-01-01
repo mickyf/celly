@@ -102,7 +102,7 @@ function AddRegions() {
                 {missing.map((wine) => {
                   const name = `${wine.name}${wine.vintage ? ` (${wine.vintage})` : ''}`
                   return (
-                    <SimpleGrid key={wine.id} cols={{ base: 1, sm: 2 }} spacing="xs">
+                    <SimpleGrid key={wine.id} type="container" cols={{ base: 1, '450px': 2 }} spacing="xs">
                       <div>
                         <Text size="sm" fw={600}>
                           {name}

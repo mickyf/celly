@@ -332,7 +332,7 @@ function WineList() {
                       : t('wines:list.showingCount', { filtered: filteredWines.length, total: wines.length })
                     }
                   </Text>
-                  <SimpleGrid cols={{ base: 1, sm: 2, md: 3 }} spacing="lg">
+                  <SimpleGrid type="container" cols={{ base: 1, '450px': 2, '670px': 3 }} spacing="lg">
                     {filteredWines.map((wine) => (
                       <WineCard
                         key={wine.id}

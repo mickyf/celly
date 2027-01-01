@@ -38,6 +38,7 @@ npm run gen-icons
 npx supabase migration new <name>          # Scaffold a new migration file
 npx supabase db push --remote                       # Apply pending migrations to the linked cloud project
 npx supabase functions deploy claude-proxy --no-verify-jwt
+npx supabase functions deploy wine-chat --no-verify-jwt
 npx supabase functions deploy sentry-proxy --no-verify-jwt
 npx supabase functions deploy health --no-verify-jwt
 ```
@@ -104,7 +105,7 @@ Conventions:
 - Uses `react-i18next` with `i18next-browser-languagedetector`
 - Supports English (`en`) and Swiss German (`de-CH`)
 - Translation files organized by namespace in `src/locales/{lang}/{namespace}.json`
-- Namespaces: `common`, `dashboard`, `wines`, `wineries`, `pairing`, `auth`, `settings`, `buying`
+- Namespaces: `common`, `dashboard`, `wines`, `wineries`, `pairing`, `auth`, `settings`, `buying`, `chat`
 - Language detection order: `localStorage` → `navigator`, persisted to `localStorage` (`i18nextLng`)
 - `convertDetectedLanguage` maps any `de*` locale to `de-CH`; everything else falls to `en`
 - Fallback language: English; `supportedLngs` is `['en', 'de-CH']`
@@ -261,11 +262,11 @@ All user-facing text uses translation keys. Components import `useTranslation` a
 - Edge Function validates user session and forwards requests to Claude API
 
 **Edge Function** (`supabase/functions/claude-proxy/index.ts`):
-- Models: `claude-opus-5-6` for food pairing and buying ideas, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), which holds the model IDs. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
+- Models: `claude-opus-5-6` for food pairing and buying ideas, `claude-sonnet-5-6` for everything else. All requests go through `askClaude()` (`askClaude.ts`), with the model IDs from `_shared/claude.ts`. Both models always think (`disabled` is a 400), so the per-request control is `effort`: `high` for food pairing, `low` elsewhere. Thinking counts towards `maxTokens`. The model constants in `src/lib/claude.ts` only label Sentry spans; keep them in sync.
 - Dispatches on `body.type`; ten types are handled — `buying-ideas`, `find-regions`, `rate-vintages`, `food-pairing`, `wine-enrichment`, `wine-enrichment-from-image`, `winery-enrichment`, `parse-order-document`, `find-offer`, `taste-profile`. Every answer logs its token usage and web searches as one `claude-usage` JSON line. Anything else returns `400 Invalid request type`.
 - Validates user authentication via the Supabase auth token
 - API key: only the caller's own `user_settings.claude_api_key`. There is deliberately no shared key, because anyone can sign up.
-- CORS is an explicit origin allowlist (`https://celly.pages.dev`, `http://localhost:5173`) with `Vary: Origin`
+- CORS (explicit origin allowlist: `https://celly.pages.dev`, `http://localhost:5173` and `5174`), the session check and the user's API key are in `supabase/functions/_shared/caller.ts`, the model IDs and usage log in `_shared/claude.ts`. `wine-chat` uses them too, so deploy both functions after changing them
 - Prompt-injection defence: user-supplied text is wrapped in `<user_input>` tags, the delimiter is stripped from the input (`sandbox()`), and the system prompt states that tag contents are data, never instructions
 - `extractJsonBlock()` recovers JSON from fenced code blocks or brace-balanced prose when Claude wraps its answer in commentary
 - All Claude API logic (prompts, parsing, validation) runs server-side
@@ -494,6 +495,8 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20270101120000_wish_list_from_chat.sql` — `chat` as a mode of `buying_ideas`
+- `20270101100000_add_wine_chat.sql` — conversations with Celly
 - `20261231234500_pairing_bottles.sql` — number of bottles wanted for a pairing
 - `20261231230000_add_excellent_vintages.sql` — a fourth level above `good`, filled by `20261231233000_fill_vintage_guide_excellent.sql`
 - `20261231220000_merge_chilean_regions.sql` — Chile counts as one region
@@ -660,6 +663,20 @@ A `parse-order-document` request type sends the file as either a `document` (PDF
 - **Types and price levels** (`BuyingWish`) are strict, unlike in food pairing: a known wine outside the wish is dropped, but still tells Claude what the user enjoys.
 - Prompt and validation are in `claude-proxy/buyingIdeas.ts`. No prices or shops: those need the web search.
 - `ChipSelect`, `ThumbRating` and `HistoryList` are shared with the pairing page.
+
+### Chat with Celly
+
+The button in the header opens `ChatPanel` on every page. From 1200px on it is the `aside` of the `AppShell` and pushes the page aside; below that it fills the screen. `Chat.tsx` loads it on first use and keeps it mounted, so the conversation survives closing it.
+
+The page can therefore be much narrower than the window: give a `SimpleGrid` in a page `type="container"` with pixel widths instead of breakpoints.
+
+- **Own function:** `supabase/functions/wine-chat/` streams the answer as server-sent events (`ChatEvent` in `chat.ts`, mirrored in `src/lib/wineChat.ts`; keep them in sync). Claude Sonnet, up to 4 web searches per question.
+- **What it knows:** `describeCellar()` (`cellar.ts`) turns stock, finished wines, notes, rated pairings, taste profile and judged buying ideas into text on the server. The same data must give the same text, and it stands before the history, so that follow-up questions read it from the prompt cache.
+- **Saving:** the function saves a turn (`chat_turns`) once it is answered, even if the app is gone by then. Failed questions aren't saved. The app chooses the ids; asking again with the same turn id returns a finished answer without paying twice.
+- **Wine links:** Claude writes wines of the cellar as `[name](wine:<first 8 characters of the id>)`, and `findLinkedWine()` resolves them. All other links and all pictures in an answer are dropped, because a web page could use them to send data away. Sources come from Claude's citations only.
+- **Wish list:** wines worth buying come as `[name](wish:new "full name")`. `ChatWishes` offers them as buttons and saves them in `buying_ideas` with mode `chat`, which stay out of the history on the buying page.
+- **Earlier sources:** only the text of earlier answers is sent again. `withSources()` adds their pages to the next question, always the same way because of the prompt cache.
+- Celly never changes data itself; only the user's click does.
 
 ### Physical Location Tracking
 
@@ -874,6 +891,9 @@ npx supabase functions deploy sentry-proxy --no-verify-jwt
 
 # Deploy the Claude proxy function
 npx supabase functions deploy claude-proxy --no-verify-jwt
+
+# Deploy the chat
+npx supabase functions deploy wine-chat --no-verify-jwt
 
 # Deploy the health check for the uptime monitor
 npx supabase functions deploy health --no-verify-jwt

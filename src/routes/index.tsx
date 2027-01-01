@@ -101,14 +101,14 @@ function Dashboard() {
         )}
 
         {/* Stats Grid */}
-        <SimpleGrid cols={{ base: 1, sm: 2, lg: 3 }} spacing="lg">
+        <SimpleGrid type="container" cols={{ base: 1, '450px': 2, '880px': 3 }} spacing="lg">
           <Paper shadow="sm" p="xl" radius="md" withBorder>
             <Group justify="space-between" align="flex-start" wrap="nowrap">
               {/* The add button is a sibling of the link, never a child: a
                   <button> inside an <a> is invalid and traps keyboard users. */}
               <Link to="/wines" search={{}} style={cardLinkSx}>
                 <Group wrap="nowrap">
-                  <IconBottle size={32} stroke={1.5} />
+                  <IconBottle style={{ flexShrink: 0 }} size={32} stroke={1.5} />
                   <div>
                     <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
                       {t('dashboard:stats.totalBottles')}
@@ -134,7 +134,7 @@ function Dashboard() {
             <Group justify="space-between" align="flex-start" wrap="nowrap">
               <Link to="/wines" search={{}} style={cardLinkSx}>
                 <Group wrap="nowrap">
-                  <IconBottle size={32} stroke={1.5} />
+                  <IconBottle style={{ flexShrink: 0 }} size={32} stroke={1.5} />
                   <div>
                     <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
                       {t('dashboard:stats.uniqueWines')}
@@ -159,7 +159,7 @@ function Dashboard() {
           <Paper shadow="sm" p="xl" radius="md" withBorder>
             <Link to="/wines" search={{}} style={cardLinkSx}>
               <Group>
-                <IconCurrencyDollar size={32} stroke={1.5} />
+                <IconCurrencyDollar style={{ flexShrink: 0 }} size={32} stroke={1.5} />
                 <div>
                   <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
                     {t('dashboard:stats.totalValue')}
@@ -173,7 +173,7 @@ function Dashboard() {
           </Paper>
         </SimpleGrid>
 
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        <SimpleGrid type="container" cols={{ base: 1, '670px': 2 }} spacing="lg">
           {/* Ready to Drink */}
           <Paper shadow="sm" p="xl" radius="md" withBorder>
             <Stack gap="lg">
@@ -251,7 +251,7 @@ function Dashboard() {
           </Paper>
         </SimpleGrid>
 
-        <SimpleGrid cols={{ base: 1, md: 2 }} spacing="lg">
+        <SimpleGrid type="container" cols={{ base: 1, '670px': 2 }} spacing="lg">
           <Paper shadow="sm" p="xl" radius="md" withBorder>
             <Stack gap="md" align="center" justify="center" h="100%">
               <IconChefHat size={48} stroke={1.5} />

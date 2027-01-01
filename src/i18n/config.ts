@@ -11,6 +11,7 @@ import enPairing from '../locales/en/pairing.json'
 import enAuth from '../locales/en/auth.json'
 import enSettings from '../locales/en/settings.json'
 import enBuying from '../locales/en/buying.json'
+import enChat from '../locales/en/chat.json'
 
 import deCommon from '../locales/de-CH/common.json'
 import deDashboard from '../locales/de-CH/dashboard.json'
@@ -20,6 +21,7 @@ import dePairing from '../locales/de-CH/pairing.json'
 import deAuth from '../locales/de-CH/auth.json'
 import deSettings from '../locales/de-CH/settings.json'
 import deBuying from '../locales/de-CH/buying.json'
+import deChat from '../locales/de-CH/chat.json'
 
 i18n
   .use(LanguageDetector)
@@ -35,6 +37,7 @@ i18n
         auth: enAuth,
         settings: enSettings,
         buying: enBuying,
+        chat: enChat,
       },
       'de-CH': {
         common: deCommon,
@@ -45,6 +48,7 @@ i18n
         auth: deAuth,
         settings: deSettings,
         buying: deBuying,
+        chat: deChat,
       },
     },
     fallbackLng: 'en',

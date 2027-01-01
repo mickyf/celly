@@ -101,7 +101,7 @@ export const useAddBuyingRequest = () => {
       const { data, error } = await supabase
         .from('buying_ideas')
         .insert(
-          ideas.map(({ wine, explanation, known }, position) => ({
+          ideas.map(({ wine, explanation, known, verdict }, position) => ({
             user_id: userId,
             request_id: requestId,
             position,
@@ -111,6 +111,7 @@ export const useAddBuyingRequest = () => {
             wine,
             explanation,
             known: known as Json,
+            verdict,
           })),
         )
         .select()
