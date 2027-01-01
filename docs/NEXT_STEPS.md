@@ -1,3 +1,5 @@
 ## to do
 - Branding: icon and logo
-- General wine questions with Celly in context, for example, Daniela reads about a winery in a magazine and wants to know, if they have wine that fits in our cellar or matches our profile
+- Photos in the chat with Celly, for example, of a magazine article, a wine list or a label
+- Wish List as a table, not only in AI conversations, with delete button to drop something from the list
+- 
