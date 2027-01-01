@@ -1,5 +1,6 @@
 import { FunctionsHttpError } from '@supabase/supabase-js'
 import type { Json, Tables } from '../types/database'
+import { requireUserId } from './currentUser'
 import { supabase } from './supabase'
 
 export interface ChatSource {
@@ -17,10 +18,25 @@ export type ChatEvent =
   | { type: 'done'; sources: ChatSource[] }
   | { type: 'error'; code: ChatErrorCode }
 
+/** With the file endings they are stored under. */
+export const CHAT_IMAGE_TYPES: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/gif': 'gif',
+  'image/webp': 'webp',
+}
+/** Same as in the edge function. */
+export const MAX_CHAT_IMAGES = 3
+
+/** A photo sent with a question: a file while it is new, later the path in the storage. */
+export type ChatImage = File | string
+
 /** A question with its answer, which may still be on its way. */
 export interface ChatTurn {
   id: string
+  /** Empty if only photos were sent. */
   question: string
+  images: ChatImage[]
   answer: string
   searches: string[]
   sources: ChatSource[]
@@ -28,9 +44,10 @@ export interface ChatTurn {
   error: ChatErrorCode | null
 }
 
-export const newTurn = (question: string, id: string = crypto.randomUUID()): ChatTurn => ({
+export const newTurn = (question: string, images: ChatImage[] = [], id: string = crypto.randomUUID()): ChatTurn => ({
   id,
   question,
+  images,
   answer: '',
   searches: [],
   sources: [],
@@ -52,8 +69,8 @@ export function applyChatEvent(turn: ChatTurn, event: ChatEvent): ChatTurn {
   }
 }
 
-export function turnFromRow(row: Pick<Tables<'chat_turns'>, 'id' | 'question' | 'answer' | 'sources'>): ChatTurn {
-  return { ...newTurn(row.question, row.id), answer: row.answer, sources: parseSources(row.sources), status: 'done' }
+export function turnFromRow(row: Pick<Tables<'chat_turns'>, 'id' | 'question' | 'images' | 'answer' | 'sources'>): ChatTurn {
+  return { ...newTurn(row.question, row.images, row.id), answer: row.answer, sources: parseSources(row.sources), status: 'done' }
 }
 
 /** Only web addresses, because they become links. */
@@ -105,7 +122,36 @@ interface Question {
   conversationId: string
   turnId: string
   question: string
+  /** Paths from `uploadChatImages()`. */
+  images: string[]
   language: string
+}
+
+const chatFolder = (userId: string, conversationId: string) => `${userId}/chat/${conversationId}`
+
+/** Stores the new photos of a question and returns the paths of all. Trying again replaces them. */
+export async function uploadChatImages(conversationId: string, turnId: string, images: ChatImage[]): Promise<string[]> {
+  if (images.length === 0) return []
+  const userId = await requireUserId()
+  return Promise.all(
+    images.map(async (image, index) => {
+      if (typeof image === 'string') return image
+      const path = `${chatFolder(userId, conversationId)}/${turnId}-${index}.${CHAT_IMAGE_TYPES[image.type]}`
+      const { error } = await supabase.storage.from('wine-images').upload(path, image, { upsert: true })
+      if (error) throw error
+      return path
+    }),
+  )
+}
+
+export async function deleteChatImages(conversationId: string): Promise<void> {
+  const folder = chatFolder(await requireUserId(), conversationId)
+  const bucket = supabase.storage.from('wine-images')
+  const { data, error } = await bucket.list(folder)
+  if (error) throw error
+  if (data.length === 0) return
+  const { error: removeError } = await bucket.remove(data.map(({ name }) => `${folder}/${name}`))
+  if (removeError) throw removeError
 }
 
 /** Asks the `wine-chat` function. Throws if the connection breaks before the answer is complete. */

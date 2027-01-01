@@ -65,8 +65,8 @@ describe('applyChatEvent', () => {
 })
 
 it('reads a saved turn', () => {
-  expect(turnFromRow({ id: 'x', question: 'q', answer: 'a', sources: [] })).toMatchObject({
-    id: 'x', question: 'q', answer: 'a', sources: [], status: 'done',
+  expect(turnFromRow({ id: 'x', question: 'q', images: ['p'], answer: 'a', sources: [] })).toMatchObject({
+    id: 'x', question: 'q', images: ['p'], answer: 'a', sources: [], status: 'done',
   })
 })
 

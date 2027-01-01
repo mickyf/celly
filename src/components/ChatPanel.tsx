@@ -1,17 +1,20 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ActionIcon, AppShell, Button, CloseButton, Drawer, Group, Stack, Text, Textarea, Title } from '@mantine/core'
+import { useEffect, useRef, useState } from 'react'
+import { ActionIcon, AppShell, Button, CloseButton, Drawer, Group, Stack, Text, Title } from '@mantine/core'
 import { useMediaQuery } from '@mantine/hooks'
-import { IconArrowLeft, IconHistory, IconMessagePlus, IconSend } from '@tabler/icons-react'
+import { IconArrowLeft, IconHistory, IconMessagePlus } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
+import { useChatImages } from '../hooks/useChatImages'
 import { useConversations, useDeleteConversation, useWineChat } from '../hooks/useWineChat'
 import { useWines } from '../hooks/useWines'
 import { ChatAnswer } from './ChatAnswer'
+import { ChatComposer } from './ChatComposer'
+import { LocalImage, StoredImage } from './ChatImage'
 import classes from './ChatPanel.module.css'
 import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { HistoryList } from './HistoryList'
 
-/** Same as in the edge function. */
-const MAX_QUESTION_LENGTH = 2000
+/** Of the photos beside a question. */
+const IMAGE_SIZE = 96
 /** Closer to the end than this, the view follows the answer. */
 const FOLLOW_DISTANCE = 80
 
@@ -25,7 +28,7 @@ export function ChatPanel({ opened, onClose }: { opened: boolean; onClose: () =>
   const isTouch = useMediaQuery('(pointer: coarse)', false, { getInitialValueInEffect: false })
   const chat = useWineChat()
   const { data: wines = [] } = useWines()
-  const [draft, setDraft] = useState('')
+  const photos = useChatImages()
   const [showHistory, setShowHistory] = useState(false)
   const [deleting, setDeleting] = useState<string | null>(null)
   const conversations = useConversations(opened && showHistory)
@@ -40,22 +43,9 @@ export function ChatPanel({ opened, onClose }: { opened: boolean; onClose: () =>
   }, [chat.turns, opened, showHistory])
 
   const send = (question: string) => {
-    if (!question.trim() || chat.isAsking) return
     isFollowing.current = true
-    chat.ask(question.trim())
-  }
-
-  const sendDraft = () => {
-    if (!draft.trim() || chat.isAsking) return
-    send(draft)
-    setDraft('')
-  }
-
-  const handleKeyDown = (event: KeyboardEvent) => {
-    // On a touch keyboard, Enter is the only way to start a new line.
-    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing || isTouch) return
-    event.preventDefault()
-    sendDraft()
+    chat.ask(question, photos.images)
+    photos.clear()
   }
 
   const startNew = () => {
@@ -81,7 +71,14 @@ export function ChatPanel({ opened, onClose }: { opened: boolean; onClose: () =>
   }
 
   const content = (
-    <div className={classes.content}>
+    <div
+      className={classes.content}
+      onDragOver={(event) => event.preventDefault()}
+      onDrop={(event) => {
+        event.preventDefault()
+        photos.add([...event.dataTransfer.files])
+      }}
+    >
       <Group className={classes.header} wrap="nowrap">
         {showHistory ? (
           <Group gap="xs">
@@ -169,9 +166,22 @@ export function ChatPanel({ opened, onClose }: { opened: boolean; onClose: () =>
               <Stack gap="lg" role="log">
                 {chat.turns.map((turn) => (
                   <Stack key={turn.id} gap="sm">
-                    <Text size="sm" className={classes.question}>
-                      {turn.question}
-                    </Text>
+                    {turn.images.length > 0 && (
+                      <Group gap="xs" justify="flex-end">
+                        {turn.images.map((image, index) =>
+                          typeof image === 'string' ? (
+                            <StoredImage key={image} path={image} size={IMAGE_SIZE} />
+                          ) : (
+                            <LocalImage key={index} file={image} size={IMAGE_SIZE} />
+                          ),
+                        )}
+                      </Group>
+                    )}
+                    {turn.question && (
+                      <Text size="sm" className={classes.question}>
+                        {turn.question}
+                      </Text>
+                    )}
                     <ChatAnswer
                       turn={turn}
                       wines={wines}
@@ -185,34 +195,16 @@ export function ChatPanel({ opened, onClose }: { opened: boolean; onClose: () =>
               </Stack>
             )}
           </div>
-          <Group className={classes.composer} gap="xs" align="flex-end" wrap="nowrap">
-            <Textarea
-              ref={input}
-              // On touch screens the keyboard would cover the suggestions.
-              autoFocus={!isTouch}
-              data-autofocus={!isTouch || undefined}
-              flex={1}
-              // Smaller text makes iPhones zoom in.
-              size="md"
-              autosize
-              minRows={1}
-              maxRows={6}
-              maxLength={MAX_QUESTION_LENGTH}
-              aria-label={t('input.label')}
-              placeholder={t('input.placeholder')}
-              value={draft}
-              onChange={(event) => setDraft(event.currentTarget.value)}
-              onKeyDown={handleKeyDown}
-            />
-            <ActionIcon
-              size={42}
-              aria-label={t('input.send')}
-              disabled={!draft.trim() || chat.isAsking}
-              onClick={sendDraft}
-            >
-              <IconSend size={20} />
-            </ActionIcon>
-          </Group>
+          <ChatComposer
+            ref={input}
+            images={photos.images}
+            onAddImages={photos.add}
+            onRemoveImage={photos.remove}
+            imageError={photos.error}
+            isTouch={isTouch}
+            isBusy={chat.isAsking || photos.isPreparing}
+            onSend={send}
+          />
         </>
       )}
     </div>

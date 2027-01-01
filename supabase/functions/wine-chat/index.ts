@@ -1,5 +1,6 @@
 // supabase/functions/wine-chat/index.ts
 import "jsr:@supabase/functions-js@2.121.0/edge-runtime.d.ts"
+import { Buffer } from "node:buffer"
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.121.0"
 import { buildCorsHeaders, identifyCaller } from "../_shared/caller.ts"
 import { type CellarSources, describeCellar } from "./cellar.ts"
@@ -7,6 +8,7 @@ import {
   answerQuestion,
   ChatError,
   type ChatEvent,
+  type ChatImage,
   type ChatRequest,
   parseChatRequest,
   type Source,
@@ -18,6 +20,10 @@ import {
 const ANSWER_TIMEOUT_MS = 130_000
 const MAX_HISTORY = 20
 const TITLE_LENGTH = 100
+/** Photos of earlier questions go along as well, so that Claude can look at them again. */
+const MAX_HISTORY_IMAGES = 9
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024
+const IMAGE_TITLE = { "de-CH": "Foto", en: "Photo" }
 
 // Provided by Supabase, but missing in its types.
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void }
@@ -37,7 +43,7 @@ Deno.serve(async (req) => {
     if (caller instanceof Response) return caller
     const { supabase, userId, anthropic } = caller
 
-    const request = parseChatRequest(await req.json().catch(() => null))
+    const request = parseChatRequest(await req.json().catch(() => null), userId)
     if (!request) return fail(400, "Invalid request")
 
     const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>()
@@ -57,9 +63,10 @@ Deno.serve(async (req) => {
           return
         }
         const signal = AbortSignal.timeout(ANSWER_TIMEOUT_MS)
-        const [history, cellar] = await Promise.all([
+        const [history, cellar, images] = await Promise.all([
           loadHistory(supabase, request.conversationId),
           loadCellar(supabase),
+          Promise.all(request.images.map((path) => loadImage(supabase, path))),
         ])
         const { text, sources } = await answerQuestion(
           anthropic,
@@ -69,6 +76,7 @@ Deno.serve(async (req) => {
             language: request.language,
             history,
             question: request.question,
+            images,
           },
           emit,
           signal,
@@ -103,12 +111,38 @@ async function findTurn(supabase: SupabaseClient, id: string): Promise<{ answer:
 async function loadHistory(supabase: SupabaseClient, conversationId: string): Promise<Turn[]> {
   const { data, error } = await supabase
     .from("chat_turns")
-    .select("question, answer, sources")
+    .select("question, answer, sources, images")
     .eq("conversation_id", conversationId)
     .order("created_at", { ascending: false })
     .limit(MAX_HISTORY)
   if (error) throw error
-  return data.reverse()
+
+  let room = MAX_HISTORY_IMAGES
+  const newestFirst: Turn[] = []
+  for (const turn of data) {
+    const paths: string[] = turn.images.slice(0, room)
+    room -= paths.length
+    // A photo that is gone must not end the conversation.
+    const images = await Promise.all(paths.map((path) =>
+      loadImage(supabase, path).catch((error) => {
+        console.warn("wine-chat: photo of an earlier question is missing", error)
+        return null
+      })
+    ))
+    newestFirst.push({ ...turn, images: images.filter((image) => image !== null) })
+  }
+  return newestFirst.reverse()
+}
+
+async function loadImage(supabase: SupabaseClient, path: string): Promise<ChatImage> {
+  const { data, error } = await supabase.storage.from("wine-images").download(path)
+  if (error) throw error
+  if (data.size > MAX_IMAGE_BYTES) throw new Error("Photo is too large")
+  const extension = path.split(".").pop()
+  return {
+    mediaType: extension === "png" || extension === "gif" || extension === "webp" ? `image/${extension}` : "image/jpeg",
+    data: Buffer.from(await data.arrayBuffer()).toString("base64"),
+  }
 }
 
 async function loadCellar(supabase: SupabaseClient): Promise<CellarSources> {
@@ -146,17 +180,17 @@ async function loadCellar(supabase: SupabaseClient): Promise<CellarSources> {
 async function saveTurn(
   supabase: SupabaseClient,
   userId: string,
-  { conversationId, turnId, question }: ChatRequest,
+  { conversationId, turnId, question, images, language }: ChatRequest,
   answer: string,
   sources: Source[],
 ) {
   const conversation = await supabase.from("chat_conversations").upsert(
-    { id: conversationId, user_id: userId, title: question.slice(0, TITLE_LENGTH) },
+    { id: conversationId, user_id: userId, title: question.slice(0, TITLE_LENGTH) || IMAGE_TITLE[language] },
     { onConflict: "id", ignoreDuplicates: true },
   )
   // The same question may have been answered twice after a lost connection; the first one stays.
   const turn = conversation.error ? conversation : await supabase.from("chat_turns").upsert(
-    { id: turnId, conversation_id: conversationId, user_id: userId, question, answer, sources },
+    { id: turnId, conversation_id: conversationId, user_id: userId, question, images, answer, sources },
     { onConflict: "id", ignoreDuplicates: true },
   )
   if (turn.error) {

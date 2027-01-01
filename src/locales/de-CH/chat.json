@@ -4,7 +4,7 @@
   "open": "Celly fragen",
   "close": "Chat schliessen",
   "newChat": "Neuer Chat",
-  "welcome": "Fragen Sie alles rund um Wein. Celly kennt Ihren Bestand, Ihre Bewertungen und Ihr Geschmacksprofil und sucht bei Bedarf im Web.",
+  "welcome": "Fragen Sie alles rund um Wein, auch mit einem Foto von einem Artikel, einer Weinkarte oder einer Etikette. Celly kennt Ihren Bestand, Ihre Bewertungen und Ihr Geschmacksprofil und sucht bei Bedarf im Web.",
   "suggestions": {
     "label": "Zum Beispiel",
     "items": [
@@ -16,7 +16,17 @@
   "input": {
     "label": "Ihre Frage",
     "placeholder": "Frage zu Wein oder Keller",
-    "send": "Senden"
+    "send": "Senden",
+    "photoPlaceholder": "Frage zum Foto (optional)"
+  },
+  "photos": {
+    "add": "Foto hinzufügen",
+    "take": "Foto aufnehmen",
+    "choose": "Bild auswählen",
+    "remove": "Foto entfernen",
+    "alt": "Foto",
+    "tooMany": "Höchstens {{count}} Fotos pro Frage.",
+    "unreadable": "Dieses Bild kann nicht verwendet werden. Möglich sind JPEG, PNG, GIF und WebP."
   },
   "thinking": "Celly überlegt …",
   "searching": "Sucht im Web: {{query}}",

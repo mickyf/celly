@@ -144,6 +144,7 @@ export type Database = {
           conversation_id: string
           created_at: string
           id: string
+          images: string[]
           question: string
           sources: NonNullable<Json>
           user_id: string
@@ -154,6 +155,7 @@ export type Database = {
           conversation_id: string
           created_at?: string
           id?: string
+          images?: string[]
           question: string
           sources?: NonNullable<Json>
           user_id: string
@@ -163,6 +165,7 @@ export type Database = {
           conversation_id?: string
           created_at?: string
           id?: string
+          images?: string[]
           question?: string
           sources?: NonNullable<Json>
           user_id?: string

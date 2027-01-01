@@ -33,7 +33,7 @@ function WishButtons({ wishes, question }: { wishes: string[]; question: string 
               aria-label={`${t(listed ? 'wishes.listed' : 'wishes.add')}: ${wine}`}
               aria-pressed={!!listed}
               disabled={!isLoaded || isPending}
-              onClick={() => (listed ? remove(listed) : add(wine, 'chat', t('wishes.origin', { question })))}
+              onClick={() => (listed ? remove(listed) : add(wine, 'chat', t('wishes.origin', { question: question || t('photos.alt') })))}
               maw="100%"
             >
               {wine}

@@ -4,7 +4,7 @@
   "open": "Ask Celly",
   "close": "Close chat",
   "newChat": "New chat",
-  "welcome": "Ask anything about wine. Celly knows your stock, your ratings and your taste profile, and searches the web when needed.",
+  "welcome": "Ask anything about wine, also with a photo of an article, a wine list or a label. Celly knows your stock, your ratings and your taste profile, and searches the web when needed.",
   "suggestions": {
     "label": "For example",
     "items": [
@@ -16,7 +16,17 @@
   "input": {
     "label": "Your question",
     "placeholder": "Ask about wine or your cellar",
-    "send": "Send"
+    "send": "Send",
+    "photoPlaceholder": "Question about the photo (optional)"
+  },
+  "photos": {
+    "add": "Add a photo",
+    "take": "Take a photo",
+    "choose": "Choose a picture",
+    "remove": "Remove photo",
+    "alt": "Photo",
+    "tooMany": "At most {{count}} photos per question.",
+    "unreadable": "This picture can't be used. Possible formats are JPEG, PNG, GIF and WebP."
   },
   "thinking": "Celly is thinking …",
   "searching": "Searching the web: {{query}}",

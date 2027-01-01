@@ -4,7 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { showMutationError } from '../lib/mutationError'
 import { reportError } from '../lib/reportError'
 import { supabase } from '../lib/supabase'
-import { applyChatEvent, askCelly, newTurn, turnFromRow, type ChatEvent, type ChatTurn } from '../lib/wineChat'
+import {
+  applyChatEvent,
+  askCelly,
+  deleteChatImages,
+  newTurn,
+  turnFromRow,
+  uploadChatImages,
+  type ChatEvent,
+  type ChatTurn,
+} from '../lib/wineChat'
 
 const QUERY_KEY = ['chat_conversations']
 const SHOWN_CONVERSATIONS = 50
@@ -30,6 +39,8 @@ export const useDeleteConversation = () => {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: async (id: string) => {
+      // First, because without the conversation nobody would find them any more.
+      await deleteChatImages(id)
       const { error } = await supabase.from('chat_conversations').delete().eq('id', id)
       if (error) throw error
     },
@@ -69,7 +80,8 @@ export const useWineChat = () => {
           : current,
       )
     try {
-      const question = { conversationId, turnId: turn.id, question: turn.question, language: i18n.language }
+      const images = await uploadChatImages(conversationId, turn.id, turn.images)
+      const question = { conversationId, turnId: turn.id, question: turn.question, images, language: i18n.language }
       for await (const event of askCelly(question)) apply(event)
     } catch (error) {
       reportError(error, { hook: 'useWineChat' })
@@ -83,7 +95,7 @@ export const useWineChat = () => {
       wanted.current = id
       const { data, error } = await supabase
         .from('chat_turns')
-        .select('id, question, answer, sources')
+        .select('id, question, images, answer, sources')
         .eq('conversation_id', id)
         .order('created_at')
       if (error) throw error
@@ -99,9 +111,9 @@ export const useWineChat = () => {
     conversationId: conversation.id,
     turns: conversation.turns,
     isAsking,
-    ask: (question: string) => void ask(newTurn(question)),
+    ask: (question: string, images: File[]) => void ask(newTurn(question, images)),
     /** With the same id, so that an answer finished in the meantime isn't paid twice. */
-    retry: (turn: ChatTurn) => void ask(newTurn(turn.question, turn.id)),
+    retry: (turn: ChatTurn) => void ask(newTurn(turn.question, turn.images, turn.id)),
     openConversation,
     startNew: () => {
       wanted.current = null

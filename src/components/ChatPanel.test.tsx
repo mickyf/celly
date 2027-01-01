@@ -73,6 +73,55 @@ describe('ChatPanel', () => {
     ])
   })
 
+  const photo = (name: string, type = 'image/jpeg') => new File(['x'], name, { type })
+  const bucket = (results: Record<string, unknown> = {}) => {
+    const calls = { upload: vi.fn(async () => ({ error: null })), ...results }
+    mock.storageFromMock.mockReturnValue(calls as never)
+    return calls
+  }
+
+  it('sends a photo without a question, and uploads it first', async () => {
+    const { upload } = bucket()
+    mock.functionsInvoke.mockResolvedValue(answer({ type: 'text', text: 'Ein Barolo.' }, { type: 'done', sources: [] }) as never)
+    renderPanel()
+    await userEvent.upload(await screen.findByTestId('gallery'), photo('label.jpg'))
+    await screen.findByRole('button', { name: /remove photo|foto entfernen/i })
+    await userEvent.click(screen.getByRole('button', { name: /^(send|senden)$/i }))
+    expect(await screen.findByText('Ein Barolo.')).toBeInTheDocument()
+    const [, { body }] = mock.functionsInvoke.mock.calls[0] as unknown as [string, { body: { question: string; images: string[]; conversationId: string; turnId: string } }]
+    expect(body.question).toBe('')
+    expect(body.images).toEqual([`test-user-id/chat/${body.conversationId}/${body.turnId}-0.jpg`])
+    expect(upload).toHaveBeenCalledWith(body.images[0], expect.any(File), { upsert: true })
+    // Ready for the next question.
+    expect(screen.queryByRole('button', { name: /remove photo|foto entfernen/i })).toBeNull()
+  })
+
+  it('takes at most three photos and only readable ones', async () => {
+    renderPanel()
+    const input = await screen.findByTestId('gallery')
+    await userEvent.upload(input, ['1', '2', '3', '4'].map((name) => photo(name)))
+    expect(await screen.findByRole('alert')).toHaveTextContent('3')
+    expect(screen.getAllByRole('button', { name: /remove photo|foto entfernen/i })).toHaveLength(3)
+    await userEvent.click(screen.getAllByRole('button', { name: /remove photo|foto entfernen/i })[0])
+    await userEvent.upload(input, photo('x', 'image/heic'))
+    expect(await screen.findByRole('alert')).toHaveTextContent('JPEG')
+    expect(screen.getAllByRole('button', { name: /remove photo|foto entfernen/i })).toHaveLength(2)
+  })
+
+  it('does not ask when the upload fails, and keeps the photo for the next try', async () => {
+    const { upload } = bucket({ upload: vi.fn().mockResolvedValueOnce({ error: new Error('offline') }).mockResolvedValue({ error: null }) })
+    mock.functionsInvoke.mockResolvedValue(answer({ type: 'text', text: 'Da.' }, { type: 'done', sources: [] }) as never)
+    renderPanel()
+    await userEvent.upload(await screen.findByTestId('gallery'), photo('a.jpg'))
+    await screen.findByRole('button', { name: /remove photo|foto entfernen/i })
+    await ask('Was ist das?')
+    const retry = await screen.findByRole('button', { name: /try again|nochmals/i })
+    expect(mock.functionsInvoke).not.toHaveBeenCalled()
+    await userEvent.click(retry)
+    expect(await screen.findByText('Da.')).toBeInTheDocument()
+    expect(upload).toHaveBeenCalledTimes(2)
+  })
+
   it('asks follow-up questions in the same conversation, and new ones after "new chat"', async () => {
     mock.functionsInvoke.mockImplementation((async () =>
       answer({ type: 'text', text: 'Gut.' }, { type: 'done', sources: [] })) as never)

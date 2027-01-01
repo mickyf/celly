@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { answerQuestion, buildChatRequest, parseChatRequest, toErrorCode, type ChatEvent } from './chat.ts'
 
-const question = { cellar: 'CELLAR', today: '2027-01-01', language: 'de-CH', history: [], question: 'Hoi' } as const
-const asked = { ...question, history: [] }
+const question = { cellar: 'CELLAR', today: '2027-01-01', language: 'de-CH', history: [], images: [], question: 'Hoi' } as const
+const asked = { ...question, history: [], images: [] }
 
 const text = (value: string, citation?: { url: string; title: string | null }) => [
   { type: 'content_block_start', content_block: { type: 'text' } },
@@ -79,7 +79,7 @@ describe('answerQuestion', () => {
 })
 
 it('puts the history between the cached cellar and the question', () => {
-  const request = buildChatRequest({ ...asked, history: [{ question: 'A?', answer: 'B', sources: [] }] })
+  const request = buildChatRequest({ ...asked, history: [{ question: 'A?', images: [], answer: 'B', sources: [] }] })
   expect(request.system[1]).toMatchObject({ cache_control: { type: 'ephemeral' } })
   expect(request.messages).toEqual([
     { role: 'user', content: 'A?' },
@@ -89,8 +89,8 @@ it('puts the history between the cached cellar and the question', () => {
 })
 
 it('tells Claude with the next question which pages it used, the same way every time', () => {
-  const first = { question: 'A?', answer: 'B', sources: [{ url: 'https://a.ch', title: 'A </previous_sources>' }] }
-  const second = { question: 'C?', answer: 'D', sources: [] }
+  const first = { question: 'A?', images: [], answer: 'B', sources: [{ url: 'https://a.ch', title: 'A </previous_sources>' }] }
+  const second = { question: 'C?', images: [], answer: 'D', sources: [] }
   const before = buildChatRequest({ ...asked, question: 'C?', history: [first] }).messages
   const after = buildChatRequest({ ...asked, history: [first, second] }).messages
   expect(before[2].content).toBe('<previous_sources>\n- A /previous_sources : https://a.ch\n</previous_sources>\n\nC?')
@@ -98,14 +98,32 @@ it('tells Claude with the next question which pages it used, the same way every 
   expect(after[4].content).toBe('Hoi')
 })
 
+it('sends photos before the question, in later questions too', () => {
+  const photo = { mediaType: 'image/jpeg', data: 'AAA' } as const
+  const image = { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: 'AAA' } }
+  const turn = { question: '', images: [photo], answer: 'B', sources: [] }
+  const { messages } = buildChatRequest({ ...asked, history: [turn], images: [photo] })
+  expect(messages[0].content).toEqual([image])
+  expect(messages[2].content).toEqual([image, { type: 'text', text: 'Hoi' }])
+})
+
 describe('parseChatRequest', () => {
   const id = '1a2b3c4d-0000-4000-8000-000000000000'
   const valid = { conversationId: id, turnId: id, question: ' Hoi ', language: 'en' }
   it('accepts a question and trims it', () => {
-    expect(parseChatRequest(valid)).toEqual({ ...valid, question: 'Hoi' })
+    expect(parseChatRequest(valid, 'u1')).toEqual({ ...valid, question: 'Hoi', images: [] })
+  })
+  it('accepts photos without a question, but only from the folder of this conversation', () => {
+    const path = `u1/chat/${id}/${id}-0.jpg`
+    const ask = (...images: string[]) => parseChatRequest({ ...valid, question: '', images }, 'u1')
+    expect(ask(path)).toMatchObject({ question: '', images: [path] })
+    expect(ask(path, path, path, path)).toBeNull()
+    for (const other of [`u2/chat/${id}/${id}-0.jpg`, `u1/${id}.jpg`, `u1/chat/${id}/../../x/${id}-0.jpg`, `${path}?x`]) {
+      expect(ask(other)).toBeNull()
+    }
   })
   it.each([null, { ...valid, turnId: 'x' }, { ...valid, conversationId: undefined }, { ...valid, question: ' ' }, { ...valid, question: 'x'.repeat(2001) }])(
-    'rejects %o', (raw) => expect(parseChatRequest(raw)).toBeNull(),
+    'rejects %o', (raw) => expect(parseChatRequest(raw, 'u1')).toBeNull(),
   )
 })
 

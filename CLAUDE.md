@@ -496,6 +496,7 @@ npx supabase db push --remote
 - `20260905075803_backfill_opening_stock_movements.sql` — opening `in` movement for wines created before creation wrote one; runs with the quantity trigger disabled so current quantities are untouched
 - `20261231110726_relative_drink_window.sql` — drinking window stored relative to the vintage, calendar years derived by trigger
 - `20261231160000_address_database_advisories.sql` — fixed search paths and `(SELECT auth.uid())` in all policies; write new policies that way
+- `20270102120000_chat_images.sql` — photo paths of chat questions
 - `20270102100000_wish_list_by_hand.sql` — `manual` as a mode of `buying_ideas`
 - `20270101120000_wish_list_from_chat.sql` — `chat` as a mode of `buying_ideas`
 - `20270101100000_add_wine_chat.sql` — conversations with Celly
@@ -682,6 +683,7 @@ The page can therefore be much narrower than the window: give a `SimpleGrid` in 
 
 - **Own function:** `supabase/functions/wine-chat/` streams the answer as server-sent events (`ChatEvent` in `chat.ts`, mirrored in `src/lib/wineChat.ts`; keep them in sync). Claude Sonnet, up to 4 web searches per question.
 - **What it knows:** `describeCellar()` (`cellar.ts`) turns stock, finished wines, notes, rated pairings, taste profile and judged buying ideas into text on the server. The same data must give the same text, and it stands before the history, so that follow-up questions read it from the prompt cache.
+- **Photos:** up to 3 per question, a question isn't needed then. `useChatImages()` makes them smaller (2000px, so that print stays legible), `uploadChatImages()` stores them in `wine-images/{user}/chat/{conversation}/` and the function gets their paths, which must lie in that folder. The newest 9 of earlier questions go along, so Claude can look again. Deleting a conversation deletes its folder first.
 - **Saving:** the function saves a turn (`chat_turns`) once it is answered, even if the app is gone by then. Failed questions aren't saved. The app chooses the ids; asking again with the same turn id returns a finished answer without paying twice.
 - **Wine links:** Claude writes wines of the cellar as `[name](wine:<first 8 characters of the id>)`, and `findLinkedWine()` resolves them. All other links and all pictures in an answer are dropped, because a web page could use them to send data away. Sources come from Claude's citations only.
 - **Wish list:** wines worth buying come as `[name](wish:new "full name")`. `ChatWishes` offers them as buttons and puts them on the wish list with mode `chat`, see **Wish List**.
