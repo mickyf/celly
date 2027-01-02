@@ -63,8 +63,6 @@ export function WineNotesSection({ wineId }: { wineId: string }) {
           <EmptyState
             icon={<IconGlass size={48} stroke={1.5} color="#adb5bd" />}
             message={t('detail.emptyNotes')}
-            actionLabel={t('detail.sections.addTastingNote')}
-            onAction={() => openForm(null)}
           />
         </Paper>
       )}

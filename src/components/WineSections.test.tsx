@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
-const { addMovement, addNote, updateNote, deleteNote } = vi.hoisted(() => ({
+const { addMovement, addNote, updateNote, deleteNote, useTastingNotes } = vi.hoisted(() => ({
+  useTastingNotes: vi.fn(),
   addMovement: vi.fn(),
   addNote: vi.fn(),
   updateNote: vi.fn(),
@@ -17,7 +18,7 @@ vi.mock('../hooks/useStockMovements', () => ({
   useDeleteStockMovement: () => ({}),
 }))
 vi.mock('../hooks/useTastingNotes', () => ({
-  useTastingNotes: () => ({ data: [note], isLoading: false }),
+  useTastingNotes,
   useAddTastingNote: () => ({ mutate: addNote }),
   useUpdateTastingNote: () => ({ mutate: updateNote }),
   useDeleteTastingNote: () => ({ mutate: deleteNote }),
@@ -33,6 +34,7 @@ type Options = { onSuccess: () => void }
 
 beforeEach(async () => {
   vi.resetAllMocks()
+  useTastingNotes.mockReturnValue({ data: [note], isLoading: false })
   await i18n.changeLanguage('en')
 })
 
@@ -69,6 +71,13 @@ describe('WineFacts', () => {
 })
 
 describe('WineNotesSection', () => {
+  it('offers a single button to add the first note', () => {
+    useTastingNotes.mockReturnValue({ data: [], isLoading: false })
+    renderWithProviders(<WineNotesSection wineId="w1" />)
+    expect(screen.getByText(/No tasting notes yet/)).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: 'Add Tasting Note' })).toHaveLength(1)
+  })
+
   it('updates the note being edited, and adds a new one afterwards', async () => {
     updateNote.mockImplementation((_values: unknown, { onSuccess }: Options) => onSuccess())
     renderWithProviders(<WineNotesSection wineId="w1" />)
