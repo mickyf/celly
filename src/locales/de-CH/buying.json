@@ -52,12 +52,7 @@
       "listed": "Dieser Wein steht schon auf der Liste."
     },
     "empty": "Die Merkliste ist leer. Erfassen Sie oben einen Wein oder merken Sie sich einen aus dem Chat oder den Einkaufsideen.",
-    "columns": {
-      "wine": "Wein",
-      "note": "Bemerkung",
-      "origin": "Herkunft",
-      "added": "Gemerkt"
-    },
+    "note": "Bemerkung",
     "notePlaceholder": "z.B. Händler oder Preis",
     "origin": {
       "idea": "Einkaufsidee",
@@ -66,7 +61,7 @@
     },
     "markBought": "Gekauft",
     "bought": "Gekauft",
-    "toCellar": "In den Keller aufnehmen",
+    "toCellar": "Einkellern",
     "putBack": "Zurück auf die Merkliste",
     "remove": "Von der Merkliste löschen",
     "removed": "Von der Merkliste gelöscht",

@@ -19,7 +19,7 @@ vi.mock('../lib/supabase', async () => {
 
 import i18n from '../i18n/config'
 import { useWishList } from '../hooks/useWishList'
-import { WishListTable } from './WishListTable'
+import { WishListGrid } from './WishListGrid'
 
 const db = getSupabaseMock()
 const table = makeQueryBuilder()
@@ -44,8 +44,8 @@ function Lists() {
   const { items: bought } = useWishList('done')
   return (
     <>
-      <section aria-label="open"><WishListTable items={items} /></section>
-      <section aria-label="bought"><WishListTable items={bought} /></section>
+      <section aria-label="open"><WishListGrid items={items} /></section>
+      <section aria-label="bought"><WishListGrid items={bought} /></section>
     </>
   )
 }

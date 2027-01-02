@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { Button, Container, Group, Paper, Skeleton, Stack, Switch, Text, TextInput, Title } from '@mantine/core'
+import { Button, Container, Group, Skeleton, Stack, Switch, Text, TextInput, Title } from '@mantine/core'
 import { IconBookmark, IconPlus } from '@tabler/icons-react'
 import { useTranslation } from 'react-i18next'
 import { EmptyState } from '../components/EmptyState'
-import { WishListTable } from '../components/WishListTable'
+import { WishListGrid } from '../components/WishListGrid'
 import { useWishList, useWishListActions } from '../hooks/useWishList'
 
 export const Route = createFileRoute('/wishlist')({
@@ -64,14 +64,13 @@ function WishListPage() {
 
         {isLoading ? (
           <Skeleton height={160} radius="md" />
+        ) : items.length > 0 ? (
+          <WishListGrid items={items} />
         ) : (
-          <Paper shadow="sm" p="lg" radius="md" withBorder>
-            {items.length > 0 ? (
-              <WishListTable items={items} />
-            ) : (
-              <EmptyState icon={<IconBookmark size={48} stroke={1.5} />} message={t('wishList.empty')} />
-            )}
-          </Paper>
+          <EmptyState
+            icon={<IconBookmark size={56} stroke={1.2} color="var(--mantine-color-grape-4)" />}
+            message={t('wishList.empty')}
+          />
         )}
 
         {bought.length > 0 && (
@@ -81,11 +80,7 @@ function WishListPage() {
               checked={showBought}
               onChange={(event) => setShowBought(event.currentTarget.checked)}
             />
-            {showBought && (
-              <Paper shadow="sm" p="lg" radius="md" withBorder>
-                <WishListTable items={bought} />
-              </Paper>
-            )}
+            {showBought && <WishListGrid items={bought} />}
           </Stack>
         )}
       </Stack>

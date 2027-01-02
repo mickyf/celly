@@ -52,12 +52,7 @@
       "listed": "This wine is already on the list."
     },
     "empty": "The wish list is empty. Enter a wine above or remember one from the chat or the buying ideas.",
-    "columns": {
-      "wine": "Wine",
-      "note": "Remark",
-      "origin": "Origin",
-      "added": "Added"
-    },
+    "note": "Remark",
     "notePlaceholder": "e.g. shop or price",
     "origin": {
       "idea": "Buying idea",
