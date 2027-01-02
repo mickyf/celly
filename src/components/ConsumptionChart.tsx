@@ -6,7 +6,6 @@ import {
   YAxis,
   CartesianGrid,
   Tooltip,
-  Legend,
   ResponsiveContainer,
 } from 'recharts'
 import { Link } from '@tanstack/react-router'
@@ -79,12 +78,8 @@ export function ConsumptionChart({ data }: ConsumptionChartProps) {
     )
   }
 
-  // Still used for the legend and the line's series name; the tooltip does its
-  // own translation inside DeltaTooltip.
-  const countLabel = t('consumption.count')
-
   return (
-    <Paper shadow="sm" p="xl" radius="md" withBorder>
+    <Paper shadow="sm" p={{ base: 'md', sm: 'xl' }} radius="md" withBorder>
       <Title order={3} mb="md">
         {t('sections.consumption')}
       </Title>
@@ -92,25 +87,24 @@ export function ConsumptionChart({ data }: ConsumptionChartProps) {
         <ResponsiveContainer width="100%" height="100%">
           <LineChart
             data={data}
-            // Extra top/right room so a delta label on the first or last point
-            // isn't clipped by the SVG edge.
-            margin={{ top: 24, right: 40, left: 0, bottom: 8 }}
+            // As little as possible, phones need the width. The first and last
+            // labels get their room from the padding of the axes.
+            margin={{ top: 4, right: 12, left: 0, bottom: 0 }}
           >
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="date" tick={{ fontSize: 12 }} />
+            <XAxis dataKey="date" tick={{ fontSize: 12 }} padding={{ left: 12, right: 12 }} />
             {/*
               Line doesn't constrain its labels to the plot area, so a point at
               the very top or bottom of the range would push its +/- label into
               the margin or onto the x-axis ticks. Padding keeps the series off
               both edges and leaves room for the labels.
             */}
-            <YAxis padding={{ top: 24, bottom: 24 }} />
+            <YAxis width="auto" tick={{ fontSize: 12 }} padding={{ top: 24, bottom: 24 }} />
             <Tooltip content={<DeltaTooltip />} />
-            <Legend />
             <Line
               type="monotone"
               dataKey="count"
-              name={countLabel}
+              name={t('consumption.count')}
               stroke="#4ecdc4"
               strokeWidth={2}
               dot={{ r: 4 }}

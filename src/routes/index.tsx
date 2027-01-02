@@ -15,7 +15,6 @@ import {
 import {
   IconBottle,
   IconChefHat,
-  IconCurrencyDollar,
   IconArrowRight,
   IconPlus,
 } from '@tabler/icons-react'
@@ -24,6 +23,7 @@ import { useTranslation } from 'react-i18next'
 import { DashboardStatsSkeleton } from '../components/skeletons'
 import { VintageShareCard } from '../components/VintageShareCard'
 import { ConsumptionChart } from '../components/ConsumptionChart'
+import classes from './-dashboard.module.css'
 
 // Stat cards navigate, so they are real links rather than divs with
 // role="link": that buys keyboard activation on Enter *and* Space, middle-click
@@ -44,6 +44,23 @@ const badgeLinkSx = { textDecoration: 'none', cursor: 'pointer' } as const
 export const Route = createFileRoute('/')({
   component: Dashboard,
 })
+
+function StatTile({ className, label, value }: {
+  className: string
+  label: string
+  value: string | number
+}) {
+  return (
+    <Paper shadow="sm" p="lg" radius="md" withBorder className={className}>
+      <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
+        {label}
+      </Text>
+      <Text size="xl" fw={700}>
+        {value}
+      </Text>
+    </Paper>
+  )
+}
 
 function Dashboard() {
   const { t } = useTranslation(['dashboard', 'common'])
@@ -100,28 +117,28 @@ function Dashboard() {
           </Paper>
         )}
 
-        {/* Stats Grid */}
-        <SimpleGrid type="container" cols={{ base: 1, '450px': 2, '880px': 3 }} spacing="lg">
-          <Paper shadow="sm" p="xl" radius="md" withBorder>
-            <Group justify="space-between" align="flex-start" wrap="nowrap">
+        {/* What the app is opened for comes first, statistics follow. */}
+        <SimpleGrid type="container" cols={{ base: 1, '670px': 2 }} spacing="lg">
+          <Paper shadow="sm" p="lg" radius="md" withBorder>
+            <Group h="100%" justify="space-between" wrap="nowrap">
               {/* The add button is a sibling of the link, never a child: a
                   <button> inside an <a> is invalid and traps keyboard users. */}
               <Link to="/wines" search={{}} style={cardLinkSx}>
                 <Group wrap="nowrap">
-                  <IconBottle style={{ flexShrink: 0 }} size={32} stroke={1.5} />
+                  <IconBottle style={{ flexShrink: 0 }} size={40} stroke={1.5} />
                   <div>
-                    <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-                      {t('dashboard:stats.totalBottles')}
+                    <Text size="lg" fw={700}>
+                      {t('dashboard:quickActions.viewAll.title', { count: stats.totalBottles })}
                     </Text>
-                    <Text size="xl" fw={700}>
-                      {stats.totalBottles}
+                    <Text size="sm" c="dimmed">
+                      {t('dashboard:quickActions.viewAll.button')}
                     </Text>
                   </div>
                 </Group>
               </Link>
               <ActionIcon
-                variant="subtle"
-                size="lg"
+                variant="light"
+                size="xl"
                 aria-label={t('common:actions.addWine')}
                 onClick={goToAdd}
               >
@@ -130,53 +147,85 @@ function Dashboard() {
             </Group>
           </Paper>
 
-          <Paper shadow="sm" p="xl" radius="md" withBorder>
-            <Group justify="space-between" align="flex-start" wrap="nowrap">
-              <Link to="/wines" search={{}} style={cardLinkSx}>
-                <Group wrap="nowrap">
-                  <IconBottle style={{ flexShrink: 0 }} size={32} stroke={1.5} />
-                  <div>
-                    <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-                      {t('dashboard:stats.uniqueWines')}
-                    </Text>
-                    <Text size="xl" fw={700}>
-                      {stats.totalWines}
-                    </Text>
-                  </div>
-                </Group>
-              </Link>
-              <ActionIcon
-                variant="subtle"
-                size="lg"
-                aria-label={t('common:actions.addWine')}
-                onClick={goToAdd}
-              >
-                <IconPlus size={20} />
-              </ActionIcon>
-            </Group>
-          </Paper>
-
-          <Paper shadow="sm" p="xl" radius="md" withBorder>
-            <Link to="/wines" search={{}} style={cardLinkSx}>
-              <Group>
-                <IconCurrencyDollar style={{ flexShrink: 0 }} size={32} stroke={1.5} />
-                <div>
-                  <Text size="xs" c="dimmed" tt="uppercase" fw={700}>
-                    {t('dashboard:stats.totalValue')}
+          <Paper shadow="sm" p="lg" radius="md" withBorder>
+            <Link to="/pairing" style={cardLinkSx}>
+              <Group wrap="nowrap">
+                <IconChefHat style={{ flexShrink: 0 }} size={40} stroke={1.5} />
+                <div style={{ flex: 1 }}>
+                  <Text size="lg" fw={700}>
+                    {t('dashboard:quickActions.getPairing.title')}
                   </Text>
-                  <Text size="xl" fw={700}>
-                    CHF {stats.totalValue.toFixed(2)}
+                  <Text size="sm" c="dimmed">
+                    {t('dashboard:quickActions.getPairing.description')}
                   </Text>
                 </div>
+                <IconArrowRight style={{ flexShrink: 0 }} size={20} />
               </Group>
             </Link>
           </Paper>
         </SimpleGrid>
 
-        <SimpleGrid type="container" cols={{ base: 1, '670px': 2 }} spacing="lg">
+        <div className={classes.page}>
+          <div className={classes.inventory}>
+            <StatTile
+              className={classes.wines}
+              label={t('dashboard:stats.uniqueWines')}
+              value={stats.totalWines}
+            />
+            <StatTile
+              className={classes.value}
+              label={t('dashboard:stats.totalValue')}
+              value={`CHF ${Math.round(stats.totalValue)}`}
+            />
+
+            {/* Top Grapes */}
+            <Paper shadow="sm" p="lg" radius="md" withBorder className={classes.grapes}>
+              <Stack gap="md">
+                <Text size="sm" c="dimmed" tt="uppercase" fw={700}>
+                  {t('dashboard:sections.topGrapes')}
+                </Text>
+                {stats.topGrapes.length > 0 ? (
+                  <Group gap="xs">
+                    {stats.topGrapes.map((item) => (
+                      <Link
+                        key={item.grape}
+                        to="/wines"
+                        search={{ grapes: [item.grape] }}
+                        style={badgeLinkSx}
+                      >
+                        <Badge
+                          variant="light"
+                          size="lg"
+                          rightSection={
+                            <Text size="xs" fw={700}>
+                              {item.count}
+                            </Text>
+                          }
+                          style={{ cursor: 'pointer' }}
+                        >
+                          {item.grape}
+                        </Badge>
+                      </Link>
+                    ))}
+                  </Group>
+                ) : (
+                  <Text size="sm" c="dimmed">
+                    {t('dashboard:noGrapes')}
+                  </Text>
+                )}
+              </Stack>
+            </Paper>
+
+            <div className={classes.chart}>
+              <ConsumptionChart data={stats.consumptionData} />
+            </div>
+          </div>
+        </div>
+
+        <div className={classes.drinkability}>
           {/* Ready to Drink */}
           <Paper shadow="sm" p="xl" radius="md" withBorder>
-            <Stack gap="lg">
+            <Stack gap="lg" h="100%" justify="space-between">
               <Group justify="space-between">
                 <div>
                   <Text size="sm" c="dimmed" tt="uppercase" fw={700}>
@@ -212,66 +261,8 @@ function Dashboard() {
             </Stack>
           </Paper>
 
-          {/* Top Grapes */}
-          <Paper shadow="sm" p="xl" radius="md" withBorder>
-            <Stack gap="md">
-              <Text size="sm" c="dimmed" tt="uppercase" fw={700}>
-                {t('dashboard:sections.topGrapes')}
-              </Text>
-              {stats.topGrapes.length > 0 ? (
-                <Group gap="xs">
-                  {stats.topGrapes.map((item) => (
-                    <Link
-                      key={item.grape}
-                      to="/wines"
-                      search={{ grapes: [item.grape] }}
-                      style={badgeLinkSx}
-                    >
-                      <Badge
-                        variant="light"
-                        size="lg"
-                        rightSection={
-                          <Text size="xs" fw={700}>
-                            {item.count}
-                          </Text>
-                        }
-                        style={{ cursor: 'pointer' }}
-                      >
-                        {item.grape}
-                      </Badge>
-                    </Link>
-                  ))}
-                </Group>
-              ) : (
-                <Text size="sm" c="dimmed">
-                  {t('dashboard:noGrapes')}
-                </Text>
-              )}
-            </Stack>
-          </Paper>
-        </SimpleGrid>
-
-        <SimpleGrid type="container" cols={{ base: 1, '670px': 2 }} spacing="lg">
-          <Paper shadow="sm" p="xl" radius="md" withBorder>
-            <Stack gap="md" align="center" justify="center" h="100%">
-              <IconChefHat size={48} stroke={1.5} />
-              <Text size="lg" fw={700} ta="center">
-                {t('dashboard:quickActions.getPairing.title')}
-              </Text>
-              <Text size="sm" c="dimmed" ta="center">
-                {t('dashboard:quickActions.getPairing.description')}
-              </Text>
-              <Button onClick={() => navigate({ to: '/pairing' })}>
-                {t('dashboard:quickActions.getPairing.button')}
-              </Button>
-            </Stack>
-          </Paper>
-
-          <ConsumptionChart data={stats.consumptionData} />
-        </SimpleGrid>
-
-        <VintageShareCard />
-
+          <VintageShareCard />
+        </div>
       </Stack>
     </Container>
   )

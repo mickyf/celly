@@ -2,7 +2,6 @@
   "title": "Dashboard",
   "subtitle": "Willkommen in Ihrem Weinkeller",
   "stats": {
-    "totalBottles": "Flaschen Total",
     "uniqueWines": "Verschiedene Weine",
     "totalValue": "Gesamtwert",
     "readyToDrink": "Trinkreif"
@@ -27,10 +26,11 @@
     },
     "getPairing": {
       "title": "Perfektes Pairing finden",
-      "description": "Lassen Sie die KI Weine für Ihr Menü vorschlagen",
-      "button": "Pairing abrufen"
+      "description": "Lassen Sie die KI Weine für Ihr Menü vorschlagen"
     },
     "viewAll": {
+      "title_one": "{{count}} Flasche",
+      "title_other": "{{count}} Flaschen",
       "button": "Alle Weine anzeigen"
     }
   },

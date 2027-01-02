@@ -33,7 +33,6 @@ vi.mock('recharts', () => ({
   YAxis: () => <div data-recharts="y-axis" />,
   CartesianGrid: () => <div data-recharts="grid" />,
   Tooltip: () => <div data-recharts="tooltip" />,
-  Legend: () => <div data-recharts="legend" />,
 }))
 
 import { renderWithProviders } from '../test/renderWithProviders'

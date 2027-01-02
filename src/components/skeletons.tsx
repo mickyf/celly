@@ -51,8 +51,7 @@ export function StatCardSkeleton() {
 
 export function DashboardStatsSkeleton() {
   return (
-    <SimpleGrid type="container" cols={{ base: 1, '450px': 2, '880px': 3 }} spacing="lg">
-      <StatCardSkeleton />
+    <SimpleGrid type="container" cols={{ base: 1, '670px': 2 }} spacing="lg">
       <StatCardSkeleton />
       <StatCardSkeleton />
     </SimpleGrid>

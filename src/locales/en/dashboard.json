@@ -2,7 +2,6 @@
   "title": "Dashboard",
   "subtitle": "Welcome to your wine cellar",
   "stats": {
-    "totalBottles": "Total Bottles",
     "uniqueWines": "Unique Wines",
     "totalValue": "Total Value",
     "readyToDrink": "Ready to Drink"
@@ -27,10 +26,11 @@
     },
     "getPairing": {
       "title": "Find Perfect Pairing",
-      "description": "Let AI suggest wines for your menu",
-      "button": "Get Pairing"
+      "description": "Let AI suggest wines for your menu"
     },
     "viewAll": {
+      "title_one": "{{count}} bottle",
+      "title_other": "{{count}} bottles",
       "button": "View All Wines"
     }
   },

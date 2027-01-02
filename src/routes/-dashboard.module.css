@@ -1,0 +1,52 @@
+/* The page can be much narrower than the window (chat panel), so the tiles
+   follow the width of the page. */
+.page {
+  container-type: inline-size;
+}
+
+/* Two small numbers side by side, grapes and chart below them. */
+.inventory {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-areas:
+    'wines value'
+    'grapes grapes'
+    'chart chart';
+}
+
+.wines {
+  grid-area: wines;
+}
+
+.value {
+  grid-area: value;
+}
+
+.grapes {
+  grid-area: grapes;
+}
+
+.chart {
+  grid-area: chart;
+  min-width: 0;
+}
+
+/* The chart stands beside the other three. */
+@container (min-width: 670px) {
+  .inventory {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    grid-template-rows: auto auto 1fr;
+    grid-template-areas:
+      'wines chart'
+      'value chart'
+      'grapes chart';
+  }
+}
+
+/* auto-fit: without rated vintages the other tile takes the whole width. */
+.drinkability {
+  display: grid;
+  gap: var(--mantine-spacing-lg);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+}
